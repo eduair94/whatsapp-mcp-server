@@ -7,9 +7,9 @@ name: Agent Skill
 on:
   push:
     branches: [main]
-    paths: ['skills/**', '.claude-plugin/**', '.github/workflows/skill.yml']
+    paths: ['skills/**', '.claude-plugin/**', 'integrations/chatgpt-plugin/**', '.github/workflows/skill.yml']
   pull_request:
-    paths: ['skills/**', '.claude-plugin/**', '.github/workflows/skill.yml']
+    paths: ['skills/**', '.claude-plugin/**', 'integrations/chatgpt-plugin/**', '.github/workflows/skill.yml']
   workflow_dispatch:
 
 permissions:
@@ -84,6 +84,15 @@ jobs:
           find whatsapp-data -name '__pycache__' -prune -exec rm -rf {} +
           zip -r -X ../whatsapp-data-skill.zip whatsapp-data
           cd .. && unzip -l whatsapp-data-skill.zip
+      - name: Build whatsapp-data-chatgpt-plugin.zip (ChatGPT / Codex skills-only plugin)
+        run: |
+          rm -rf build && mkdir -p build/skills
+          cp integrations/chatgpt-plugin/plugin.json build/
+          cp -r integrations/chatgpt-plugin/assets build/
+          cp -r skills/whatsapp-data build/skills/
+          find build -name '__pycache__' -prune -exec rm -rf {} +
+          (cd build && zip -r -X ../whatsapp-data-chatgpt-plugin.zip .)
+          unzip -l whatsapp-data-chatgpt-plugin.zip
       - name: Upload to the `skill` release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -92,4 +101,4 @@ jobs:
             gh release create skill --title "Agent Skill (always current)" --latest=false \
               --notes "WhatsApp Data API Agent Skill. Download whatsapp-data-skill.zip and upload it in Claude (Settings > Capabilities > Skills) or any client that accepts skill zips. Rebuilt on every change to skills/."
           fi
-          gh release upload skill whatsapp-data-skill.zip --clobber
+          gh release upload skill whatsapp-data-skill.zip whatsapp-data-chatgpt-plugin.zip --clobber

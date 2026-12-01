@@ -1,0 +1,2608 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "WhatsApp Data API",
+    "version": "1.0.0",
+    "description": "WhatsApp number checks, public profiles, bulk list checks, business database search and phone enrichment. Read-only: lookups never message the number. Docs: https://whatsapp.checkleaked.cc/docs"
+  },
+  "servers": [
+    {
+      "url": "https://whatsapp-proxy.checkleaked.cc"
+    }
+  ],
+  "paths": {
+    "/number/{number}": {
+      "get": {
+        "summary": "Get WhatsApp number information",
+        "description": "Retrieve comprehensive information about a WhatsApp number including profile data,\nstatus, profile picture, and optionally additional data from Telegram, Google, etc.\nBilling: a lookup that reaches WhatsApp is quota-consuming, whether or not the\nnumber turns out to exist. A live \"not on WhatsApp\"...",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "description": "Phone number (digits only, international format without +).\nLegacy Mexican WhatsApp identifiers using 521 followed by the\n10-digit national number are accepted and queried unchanged.\n",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$",
+              "example": "59898297150"
+            }
+          },
+          {
+            "name": "telegram",
+            "in": "query",
+            "description": "Include Telegram data lookup",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "base64",
+            "in": "query",
+            "description": "Return profile picture as base64 encoded string",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "lookup",
+            "in": "query",
+            "description": "Include TrueCaller lookup data",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "google",
+            "in": "query",
+            "description": "Include Google search data",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "checkLeakedApiKey",
+            "in": "query",
+            "description": "API key for legacy leak checking service (checkleaked.cc)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeLeakCheckPro",
+            "in": "query",
+            "description": "Include LeakCheck Pro API v2 data breach lookup (requires LEAKCHECK_PRO_API_KEY env variable)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "fbProfilePic",
+            "in": "query",
+            "description": "Include the Facebook leak lookup and its profile picture enrichment.\nThis flag works independently when includeLeakCheckPro is false.\nWhen available, the response includes fbLeak.facebookPhotoUrl,\nfacebookFaceAnalysis, and versioned facebookPhotoHistory metadata.\nOmitting the flag does not skip s...",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "linkedin",
+            "in": "query",
+            "description": "Include LinkedIn profiles whose phone matches the number (at most\n3) under `linkedin` — see LinkedInResult. A miss or an unavailable\nindex answers `linkedin: { error, success: null }`; the lookup itself\nis never failed or delayed beyond a few seconds by it.\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "includeCarrier",
+            "in": "query",
+            "description": "Include phone carrier information",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "ignoreProfilePic",
+            "in": "query",
+            "description": "Skip profile picture processing entirely. Useful for faster responses when\nprofile picture data is not needed. This is the same effect as using the\n/number/no_picture/{number} endpoint.\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "includeUpdatedPictureHistory",
+            "in": "query",
+            "description": "Include picture change history",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "geminiFaceAnalysis",
+            "in": "query",
+            "description": "Run Gemini AI face analysis on the profile picture (detects age, gender, emotion, and more)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "reverseImageSearch",
+            "in": "query",
+            "description": "Run Google Lens reverse image search on the profile picture to find matching images online",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "fullAiReport",
+            "in": "query",
+            "description": "Generate a comprehensive AI-powered OSINT intelligence report using all available data.\nThis runs AFTER all other enrichments complete, so enable other data sources (telegram, google, lookup, etc.)\nfor the most complete report. Response time may be longer due to AI generation.\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "includeDeviceCount",
+            "in": "query",
+            "description": "Include the number of devices linked to the WhatsApp account in the response",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "onlyCheck",
+            "in": "query",
+            "description": "Perform only a quick existence check for the WhatsApp number.\nReturns minimal data (only existence status) for the fastest possible response.\nEquivalent to using the /number-simple/{number} endpoint.\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "forceBypassCache",
+            "in": "query",
+            "description": "Force bypassing all cached data and fetch fresh information directly from WhatsApp.\nUse this when you need the most up-to-date data and don't want any cached results.\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "bypassProfilePicCache",
+            "in": "query",
+            "description": "Force re-downloading the profile picture even if a cached version exists.\nUseful when you suspect the profile picture has changed recently.\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "useCache",
+            "in": "query",
+            "description": "Prefer returning cached data if available instead of making a live WhatsApp query.\nFaster response but data may be slightly outdated.\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "ip",
+            "in": "query",
+            "description": "IP address for localhost requests",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A completed live lookup. Two outcomes share this status — read `exists`:\n\n- `exists: true` — the WhatsApp record.\n- `exists: false` — the number is not on WhatsApp. The body keeps the\n  not-found verdict: `status: 404`, `code: NUMBER_NOT_FOUND`, plus the\n  parsed `phone`/`countryCode` and any last-known card data. The HTTP\n  status says the lookup was performed and is billable; the body's\n  `status` says what was found.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppEntry"
+                },
+                "examples": {
+                  "found": {
+                    "summary": "Number is on WhatsApp",
+                    "value": {
+                      "number": "59898297150",
+                      "exists": true
+                    }
+                  },
+                  "notFound": {
+                    "summary": "Live lookup, number is not on WhatsApp",
+                    "value": {
+                      "error": "Whatsapp number doesn't exist",
+                      "code": "NUMBER_NOT_FOUND",
+                      "status": 404,
+                      "exists": false,
+                      "number": "59895614501",
+                      "phone": "+598 95 614 501",
+                      "countryCode": "UY"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid phone number format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cached verdict: this number was already confirmed not to be on WhatsApp and the\nanswer came from our database without querying WhatsApp (not quota-consuming).\nA LIVE not-found returns HTTP 200 with `exists: false` and `code: NUMBER_NOT_FOUND`.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "lookupNumber"
+      }
+    },
+    "/number_cache/{number}": {
+      "get": {
+        "summary": "Get cached WhatsApp number information",
+        "description": "Retrieve the base WhatsApp information from cache (faster but may be\noutdated). It never triggers a fresh WhatsApp socket lookup. Optional\nauxiliary enrichments may still call their own provider; in particular,\nfbProfilePic=true refreshes the Facebook picture while retaining the\ncached WhatsApp r...",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "description": "Phone number (digits only, international format without +)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$",
+              "example": "59898297150"
+            }
+          },
+          {
+            "name": "telegram",
+            "in": "query",
+            "description": "Include cached Telegram data",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "fbProfilePic",
+            "in": "query",
+            "description": "Include Facebook leak data and refresh its profile picture. Works\nindependently when includeLeakCheckPro is false.\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "linkedin",
+            "in": "query",
+            "description": "Include LinkedIn profiles whose phone matches the number (at most\n3) under `linkedin`, same shape as on /number/{number}. Like the\nFacebook leak, this queries its own index rather than a cache.\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "enableGeminiFaceAnalysis",
+            "in": "query",
+            "description": "Analyze the Facebook picture when fbProfilePic is enabled",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response with cached WhatsApp data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppEntry"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cache miss — either the number was confirmed not found, or it has no database entry at all",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "NUMBER_NOT_FOUND",
+                        "NOT_IN_DATABASE"
+                      ]
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "cached": {
+                      "type": "boolean"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "phone": {
+                      "type": "string"
+                    },
+                    "countryCode": {
+                      "type": "string"
+                    },
+                    "exists": {
+                      "type": "boolean"
+                    },
+                    "date": {
+                      "type": "string"
+                    },
+                    "aboutHistory": {
+                      "type": "array",
+                      "items": {}
+                    },
+                    "pictureHistory": {
+                      "type": "array",
+                      "items": {}
+                    },
+                    "under_maintenance": {
+                      "type": "boolean"
+                    },
+                    "fbLeak": {
+                      "type": "object"
+                    }
+                  },
+                  "example": {
+                    "error": "Whatsapp number doesn't exist",
+                    "code": "NUMBER_NOT_FOUND",
+                    "status": 404,
+                    "cached": true,
+                    "number": "59895614501",
+                    "phone": "+598 95 614 501",
+                    "countryCode": "UY",
+                    "exists": false,
+                    "date": "2026-07-09T23:43:02.425Z",
+                    "aboutHistory": [],
+                    "pictureHistory": [],
+                    "fbLeak": {
+                      "success": false,
+                      "error": "Not found",
+                      "message": "Phone number +59895614501 not found in database"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "cachedNumber"
+      }
+    },
+    "/number-simple/{number}": {
+      "get": {
+        "summary": "Simple WhatsApp number check",
+        "description": "Quick check if a phone number is registered on WhatsApp.\nReturns minimal data (only existence check) for faster response.\nA check that reaches WhatsApp consumes quota whether or not the number exists:\na live \"not registered\" verdict answers HTTP 200 with `exists: false`. Cached\nverdicts (404), in...",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "description": "Phone number (digits only, international format without +)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$",
+              "example": "59898297150"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Check completed. `exists: false` means the number is not on WhatsApp —\nthe body also carries `status: 404` and `code: NUMBER_NOT_FOUND`, while\nthe HTTP status stays 200 because the live check was performed.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exists": {
+                      "type": "boolean",
+                      "description": "Whether the number is registered on WhatsApp"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "cached": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "True when answered from our database without querying WhatsApp"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "description": "404 on a negative verdict; absent when the number exists"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "NUMBER_NOT_FOUND"
+                      ],
+                      "description": "Present only on a negative verdict"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid phone number format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cached verdict: already known not to be on WhatsApp, answered from our database\n(not quota-consuming). A live \"not registered\" verdict returns 200 with\n`exists: false`.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "simpleCheck"
+      }
+    },
+    "/osint/info/{number}": {
+      "get": {
+        "summary": "Get OSINT information for a phone number",
+        "description": "Retrieve Open Source Intelligence (OSINT) information about a WhatsApp number,\nincluding device information and business details.\n",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "description": "Phone number (digits only, international format without +)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$",
+              "example": "59898297150"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OSINT information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "OSINT data for the number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid phone number format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "osintInfo"
+      }
+    },
+    "/carrier/{number}": {
+      "get": {
+        "summary": "Get phone carrier information",
+        "description": "Retrieve carrier and location information for a phone number",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "description": "Phone number",
+            "schema": {
+              "type": "string",
+              "example": "59898297150"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Carrier information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierData"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "carrierLookup"
+      }
+    },
+    "/telegram/check": {
+      "get": {
+        "summary": "Check Telegram accounts",
+        "description": "Check if phone numbers have associated Telegram accounts",
+        "parameters": [
+          {
+            "name": "phones",
+            "in": "query",
+            "required": true,
+            "description": "Comma-separated list of phone numbers",
+            "schema": {
+              "type": "string",
+              "example": "1234567890,0987654321"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Telegram check results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TelegramData"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "telegramCheck"
+      }
+    },
+    "/google/check/{number}": {
+      "get": {
+        "summary": "Google search for phone number",
+        "description": "Search Google for information about a phone number",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "description": "Phone number with country code",
+            "schema": {
+              "type": "string",
+              "example": "59898297150"
+            }
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "description": "Alternative way to provide phone number",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Google search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleSearchData"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "googleSearch"
+      }
+    },
+    "/leakcheck/{number}": {
+      "get": {
+        "summary": "Check phone number against LeakCheck Pro database",
+        "description": "Check if a phone number appears in known data breaches using the LeakCheck Pro API v2.\n\n**API Documentation:** https://wiki.leakcheck.io/en/api/api-v2-pro\n\nThis endpoint returns information about data breaches where the phone number was found,\nincluding source names, breach dates, and associated ...",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "description": "Phone number with country code (digits only, without +)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$",
+              "example": "59898297150"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of results (1-1000, default 100)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Offset for pagination (0-2500)",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response with breach data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "found": {
+                      "type": "integer",
+                      "description": "Number of records found",
+                      "example": 2
+                    },
+                    "quota": {
+                      "type": "integer",
+                      "description": "Remaining API quota",
+                      "example": 398
+                    },
+                    "result": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "email": {
+                            "type": "string",
+                            "example": "user@example.com"
+                          },
+                          "username": {
+                            "type": "string",
+                            "example": "john_doe"
+                          },
+                          "password": {
+                            "type": "string",
+                            "example": "p@ssw0rd"
+                          },
+                          "first_name": {
+                            "type": "string",
+                            "example": "John"
+                          },
+                          "last_name": {
+                            "type": "string",
+                            "example": "Doe"
+                          },
+                          "phone": {
+                            "type": "string",
+                            "example": "59898297150"
+                          },
+                          "source": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "description": "Name of the breached source",
+                                "example": "BreachedWebsite.net"
+                              },
+                              "breach_date": {
+                                "type": "string",
+                                "description": "Date of the breach",
+                                "example": "2019-07"
+                              },
+                              "unverified": {
+                                "type": "integer",
+                                "example": 0
+                              },
+                              "passwordless": {
+                                "type": "integer",
+                                "example": 0
+                              },
+                              "compilation": {
+                                "type": "integer",
+                                "example": 0
+                              }
+                            }
+                          },
+                          "fields": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "List of data fields found",
+                            "example": [
+                              "email",
+                              "password",
+                              "phone"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid phone number or missing API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "error": {
+                      "type": "string",
+                      "example": "Invalid phone number. Please provide a valid phone number with country code."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "leakCheck"
+      }
+    },
+    "/face-analysis/{number}": {
+      "get": {
+        "summary": "Analyze profile picture with Gemini AI",
+        "description": "Analyze a WhatsApp profile picture using Google Gemini AI to detect faces,\nestimate age, gender, and other characteristics.\n\n**Note:** Requires GEMINI_API_KEY environment variable to be set.\n",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "description": "Phone number (digits only, international format without +)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$",
+              "example": "59898297150"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Face analysis results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "faceAnalysis": {
+                      "$ref": "#/components/schemas/FaceAnalysis"
+                    },
+                    "profilePic": {
+                      "type": "string",
+                      "description": "URL to profile picture"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid phone number format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Entry not found in database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "faceAnalysis"
+      }
+    },
+    "/bulk_check": {
+      "post": {
+        "summary": "Bulk check multiple WhatsApp numbers",
+        "description": "Check multiple WhatsApp numbers in a single request. Returns a JSON\n**array** with one entry per number, in the order they were sent — not\nan object.\n\nUp to 1,000 numbers per request. A request we refuse is answered with a\nreal status (400 for your input, 503 when no instance is free), and on\nthe...",
+        "parameters": [
+          {
+            "name": "noBanStatus",
+            "in": "query",
+            "description": "When enabled, skip ban status checking for faster results",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkCheckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One entry per number sent. A number that could not be checked\ncarries `success: false` with `error` inside this array; the\nrequest as a whole succeeded.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BulkCheckEntry"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused before any lookup: `Numbers array cannot be\nempty`, `Maximum 1000 numbers allowed per request`, or `No valid\nphone numbers found in the request` when nothing in the array\nparsed as a phone number.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkCheckError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Every number in the request has opted out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumberUnavailableResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "bulkCheckLive"
+      }
+    },
+    "/phone-numbers/bulk-check": {
+      "post": {
+        "summary": "Bulk check phone numbers",
+        "description": "Check multiple phone numbers for WhatsApp presence, answered from our\ndatabase with live resolution of misses.\n\n**This route family reports a refused request inside HTTP 200** with\n`success: false` and an `error` — unlike `POST /bulk_check`, which\nanswers 400 for the same mistake. Since the api-k...",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "numbers"
+                ],
+                "properties": {
+                  "numbers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 1000
+                  },
+                  "fullInfo": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Either the results (`success: true`) or a refusal (`success: false`\nwith `error`), which is one of: `Numbers array is required in\nrequest body` (no array in the body), `At least one phone number is\nrequired` (empty array), `Maximum 1000 phone numbers allowed per\nrequest`.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkCheckResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Every number in the request has opted out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumberUnavailableResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "bulkCheckDb"
+      }
+    },
+    "/phone-numbers/{number}": {
+      "get": {
+        "summary": "Get specific phone number details",
+        "description": "Retrieve detailed information for a specific phone number",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "59898297150"
+            }
+          },
+          {
+            "name": "includeHistory",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phone number details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WhatsAppEntry"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "phoneDetails"
+      }
+    },
+    "/phone-numbers/search": {
+      "get": {
+        "summary": "Advanced search for phone numbers",
+        "description": "Search phone numbers with advanced filters including face analysis, business data, date ranges, and more.\nSupports pagination, sorting, and multiple filter combinations.\n\n**Walking a large result set — use the cursor, not `page`.** A `page`\ncosts every row before it, so deep pages get slower in p...",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number for offset pagination. Cost grows with depth: page N\nreads every row of the N-1 pages before it, so deep pages time out\n(504). To walk a large result set use `after` instead. Ignored when\n`after` is given.\n",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "description": "Cursor pagination: the `data.nextCursor` value from the previous\npage. Continues the `_id`-ordered walk right after that row, at the\nsame cost as page 1 however deep it is. Keep the other filters and\n`sortOrder` the same as on the previous page.\n\nImplies `sortBy=id`; any other `sortBy` is refused...",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$",
+              "example": "6650f1a2b3c4d5e6f7a8b9c0"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Results per page. Values outside the range are clamped, not rejected:\nbelow 1 becomes 1, above the maximum becomes the maximum, and a\nnon-numeric value falls back to the default.\n\nThe ceiling is **500**, except when `number` is given as a partial\nsearch, where it is **50** (a partial number scans...",
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "description": "Filter by phone number. A full number matches exactly; a partial number\nmatches a range and requires **at least 6 digits** (shorter input is\nrejected). A partial search also lowers the `limit` ceiling to 50.\n",
+            "schema": {
+              "type": "string",
+              "minLength": 6,
+              "example": "59898297150"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "General text search across multiple fields.\n\nA global text search (`search` without `countryCode`) runs as a MongoDB\n`$text` query and returns rows in **no guaranteed order**: a `$sort` on\na `$text` pipeline blocks, so it is omitted on purpose. `sortBy` and\n`sortOrder` have no effect on such a re...",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "countryCode",
+            "in": "query",
+            "description": "Filter by ISO 3166-1 alpha-2 country code (e.g. `US`, `MX`, `BR`).\nCase-insensitive and trimmed.\n\n`country` is accepted as an alias, because the sibling `/phone-numbers`\nroute uses that name. If both are sent, `countryCode` wins.\n\nRecords whose country was never derived cannot be reached by this\n...",
+            "schema": {
+              "type": "string",
+              "example": "US"
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "description": "Field to sort by.\n\n- `date` — sorts by the field named in `dateField`, so\n  `sortBy=date&dateField=creation_date` orders by `creation_date`.\n- `countryCode` — always available.\n- `number` — note that `number` is stored as a **string**, so\n  ascending order begins with malformed records. An ascend...",
+            "schema": {
+              "type": "string",
+              "default": "date",
+              "enum": [
+                "date",
+                "number",
+                "countryCode",
+                "id"
+              ]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "description": "Sort direction",
+            "schema": {
+              "type": "string",
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "hasProfilePic",
+            "in": "query",
+            "description": "Filter entries with/without profile pictures",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "isBusiness",
+            "in": "query",
+            "description": "Filter by business account status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "description": "Filter entries from this date (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "description": "Filter entries up to this date (inclusive)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "includeCount",
+            "in": "query",
+            "description": "Include total count in response (may impact performance)",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "hasFaceAnalysis",
+            "in": "query",
+            "description": "Filter entries with/without face analysis data",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "hasGeminiFaceAnalysis",
+            "in": "query",
+            "description": "Filter entries that have (or lack) a Gemini face analysis, i.e. whether\n`faceAnalysis.version` is set. Works on its own — it does not need\n`geminiFaceAnalysisVersion`.\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "geminiFaceAnalysisVersion",
+            "in": "query",
+            "description": "Restrict to one analysis version. Combined with\n`hasGeminiFaceAnalysis=true` it means \"exactly this version\"; with\n`hasGeminiFaceAnalysis=false` it means \"not this version\". Current\nproduction value is `3`.\n",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "hasMalformedFaceAnalysis",
+            "in": "query",
+            "description": "Filter entries with malformed face analysis data (null model, capitalized gender, missing fields)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "faceMinAge",
+            "in": "query",
+            "description": "Keep entries where the detected age RANGE reaches at least this age — it\nis matched against the analysis summary's maximum age, not against a\nsingle estimate. So `faceMinAge=45` keeps a person estimated 40-50.\n\nEntries analysed before the summary was introduced have no summary and\nare excluded fr...",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 120
+            }
+          },
+          {
+            "name": "faceMaxAge",
+            "in": "query",
+            "description": "Keep entries where the detected age RANGE reaches down to at most this\nage — matched against the summary's minimum age. So `faceMaxAge=30`\nkeeps a person estimated 25-35.\n",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 120
+            }
+          },
+          {
+            "name": "facePeopleMin",
+            "in": "query",
+            "description": "Minimum number of people detected in profile picture",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "facePeopleMax",
+            "in": "query",
+            "description": "Maximum number of people detected in profile picture",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "faceGender",
+            "in": "query",
+            "description": "Keep entries where at least one detected person has this gender.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "male",
+                "female"
+              ]
+            }
+          },
+          {
+            "name": "faceEthnicity",
+            "in": "query",
+            "description": "Keep entries where at least one detected person has this ethnicity, as\nlabelled by the analyser (e.g. `caucasian`).\n",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "faceHasBeard",
+            "in": "query",
+            "description": "Keep entries where at least one detected person has (or lacks) a beard.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "faceHasGlasses",
+            "in": "query",
+            "description": "Keep entries where at least one detected person wears (or does not wear) glasses.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "faceTags",
+            "in": "query",
+            "description": "Comma-separated image tags from the analysis summary (e.g.\n`flower,nature`). See `faceTagsMode` for how several are combined.\n",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "faceTagsMode",
+            "in": "query",
+            "description": "How to combine several `faceTags`: `any` keeps entries carrying at least\none of them, `all` only entries carrying every one.\n",
+            "schema": {
+              "type": "string",
+              "default": "any",
+              "enum": [
+                "any",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "dateField",
+            "in": "query",
+            "description": "Which timestamp `dateFrom`, `dateTo` and the `date` sort apply to.\n\n`date` is the last time the record was written; `creation_date` is when\nit first entered the dataset.\n\n⚠ `creation_date` is **absent on older records** — the field was added\nlater — so `dateField=creation_date` silently excludes ...",
+            "schema": {
+              "type": "string",
+              "default": "date",
+              "enum": [
+                "date",
+                "creation_date"
+              ]
+            }
+          },
+          {
+            "name": "hasWebsite",
+            "in": "query",
+            "description": "Business accounts that have (or lack) a website. \"Has\" means a NON-EMPTY\nvalue. Implies `isBusiness=true` unless you set `isBusiness` yourself.\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "hasEmail",
+            "in": "query",
+            "description": "Business accounts that have (or lack) an email. \"Has\" means a NON-EMPTY\nvalue: a stored empty string counts as not having one. Implies\n`isBusiness=true` unless you set `isBusiness` yourself. Ignored when\n`email` is given, since a substring filter already implies existence.\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "hasAddress",
+            "in": "query",
+            "description": "Business accounts that have (or lack) an address. \"Has\" means a\nNON-EMPTY value. Implies `isBusiness=true` unless you set `isBusiness`\nyourself. Ignored when `address` is given.\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "description": "Exact, normalised website host of a business (e.g. `example.com`), not a\nsubstring.\n",
+            "schema": {
+              "type": "string",
+              "example": "example.com"
+            }
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "description": "Case-insensitive SUBSTRING of a business email. Unanchored, so it cannot\nuse an index — expect this filter to be slow, and pair it with\n`countryCode` or another narrowing filter.\n",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "address",
+            "in": "query",
+            "description": "Case-insensitive substring of a business address.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categories",
+            "in": "query",
+            "description": "WhatsApp business category ids. Either a comma-separated list or the\nparameter repeated once per id.\n",
+            "schema": {
+              "type": "string",
+              "example": "629412378414563"
+            }
+          },
+          {
+            "name": "categoriesMode",
+            "in": "query",
+            "description": "How to combine several `categories`: `any` keeps entries in at least one\nof them, `all` only entries in every one.\n",
+            "schema": {
+              "type": "string",
+              "default": "any",
+              "enum": [
+                "any",
+                "all"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search results with pagination metadata.\n\nWith `sortBy=id` (or `after`), `data` also carries `nextCursor`:\nthe id to send as `after` for the next page, or `null` when this\npage was the last. When `after` is sent, `nextPage` and `prevPage`\nare `null` — the page number does not apply to a cursor walk.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A request shape that cannot be served as asked — the caller's to fix,\nso it is a 400 rather than a timeout. Body:\n`{\"success\": false, \"error\": \"<what to change>\", \"code\": \"<code>\"}`.\n`code` is `INVALID_CURSOR` (an `after` that is not a 24-character hex id,\n`after` with a `sortBy` other than `id`, or a cursor on a full-text\n`search` without `countryCode`) or `UNSUPPORTED_SORT`\n(`sortBy=number&sortOrder=asc` without a `countryCode` or `number`\nfilter — see `sortBy`).\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "error",
+                    "code"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "What to change about the request."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_CURSOR",
+                        "UNSUPPORTED_SORT"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "searchDatabase"
+      }
+    },
+    "/phone-numbers/stats": {
+      "get": {
+        "summary": "Get phone numbers statistics",
+        "description": "Get statistics about phone numbers database with caching",
+        "parameters": [
+          {
+            "name": "forceRefresh",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Statistics data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "last24Hours": {
+                          "type": "integer"
+                        },
+                        "lastWeek": {
+                          "type": "integer"
+                        },
+                        "topCountries": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "_id": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        },
+                        "lastSyncDate": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "fromCache": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "databaseStats"
+      }
+    },
+    "/phone-numbers/proximity/search": {
+      "get": {
+        "summary": "Geographic proximity search",
+        "description": "Search for phone numbers within a geographic radius",
+        "parameters": [
+          {
+            "name": "latitude",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "longitude",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "radius",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1000,
+              "description": "Radius in meters"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Proximity search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "nearbyBusinesses"
+      }
+    },
+    "/phone-numbers/business-address": {
+      "get": {
+        "summary": "Get phone numbers with business addresses",
+        "description": "Retrieve paginated phone numbers that have business address information",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "date"
+            }
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "desc"
+            }
+          },
+          {
+            "name": "includeCount",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Business address data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "businessesWithAddress"
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-rapidapi-key"
+      }
+    },
+    "schemas": {
+      "WhatsAppEntry": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "object",
+            "properties": {
+              "$oid": {
+                "type": "string",
+                "example": "507f1f77bcf86cd799439011"
+              }
+            }
+          },
+          "number": {
+            "type": "string",
+            "description": "Phone number in international format without +",
+            "example": "59898297150"
+          },
+          "__v": {
+            "type": "integer",
+            "example": 0
+          },
+          "about": {
+            "type": "string",
+            "description": "WhatsApp status/about text",
+            "example": "Hey there! I am using WhatsApp."
+          },
+          "countryCode": {
+            "type": "string",
+            "example": "US"
+          },
+          "date": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "$date": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          },
+          "id": {
+            "$ref": "#/components/schemas/WhatsAppId"
+          },
+          "isBlocked": {
+            "type": "boolean"
+          },
+          "isBusiness": {
+            "type": "boolean"
+          },
+          "isGroup": {
+            "type": "boolean"
+          },
+          "isMe": {
+            "type": "boolean"
+          },
+          "isMyContact": {
+            "type": "boolean"
+          },
+          "isUser": {
+            "type": "boolean"
+          },
+          "isWAContact": {
+            "type": "boolean"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "profilePic": {
+            "type": "string",
+            "description": "URL to profile picture"
+          },
+          "type": {
+            "type": "string"
+          },
+          "base64image": {
+            "type": "string",
+            "description": "Base64 encoded profile picture (when requested)"
+          },
+          "hasUrlImage": {
+            "type": "boolean"
+          },
+          "urlImage": {
+            "type": "string"
+          },
+          "faceAnalysis": {
+            "$ref": "#/components/schemas/FaceAnalysis"
+          },
+          "exists": {
+            "type": "boolean",
+            "description": "Whether the WhatsApp number exists"
+          },
+          "error": {
+            "type": "string",
+            "description": "Error message for non-existent numbers"
+          },
+          "md5Image": {
+            "type": "string"
+          },
+          "pictureHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PictureEntry"
+            }
+          },
+          "aboutHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AboutEntry"
+            }
+          },
+          "telegram": {
+            "$ref": "#/components/schemas/TelegramData"
+          },
+          "lookup": {
+            "$ref": "#/components/schemas/TrueCallerData"
+          },
+          "google": {
+            "$ref": "#/components/schemas/GoogleSearchData"
+          },
+          "leakedData": {
+            "$ref": "#/components/schemas/LeakedData"
+          },
+          "carrier": {
+            "$ref": "#/components/schemas/CarrierData"
+          },
+          "reverseImageSearch": {
+            "$ref": "#/components/schemas/ReverseImageSearchData"
+          },
+          "aiReport": {
+            "$ref": "#/components/schemas/AiReportData"
+          },
+          "linkedin": {
+            "$ref": "#/components/schemas/LinkedInResult"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Error message"
+          },
+          "code": {
+            "type": "integer",
+            "description": "Error code"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CarrierData": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "carrier": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "countryCode": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "TelegramData": {
+        "type": "object",
+        "properties": {
+          "exists": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "premium": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GoogleSearchData": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "snippet": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "FaceAnalysis": {
+        "type": "object",
+        "properties": {
+          "age": {
+            "type": "object",
+            "properties": {
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              }
+            }
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "emotion": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number"
+          }
+        }
+      },
+      "BulkCheckRequest": {
+        "type": "object",
+        "required": [
+          "numbers"
+        ],
+        "properties": {
+          "numbers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Array of phone numbers to check",
+            "example": [
+              "59898297150",
+              "59827102033"
+            ]
+          }
+        }
+      },
+      "BulkCheckEntry": {
+        "type": "object",
+        "description": "One element of the `POST /bulk_check` array, in the order the numbers\nwere sent. Enrichment options add further fields, so treat the object\nas open.\n",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "False when this one number could not be checked (`error` says\nwhy). The request as a whole still succeeded.\n"
+          },
+          "number": {
+            "type": "string"
+          },
+          "hasWhatsapp": {
+            "type": "boolean"
+          },
+          "isBanned": {
+            "type": "boolean"
+          },
+          "formatted": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "countryCallingCode": {
+            "type": "string"
+          },
+          "nationalNumber": {
+            "type": "string"
+          },
+          "isPossible": {
+            "type": "boolean"
+          },
+          "isValid": {
+            "type": "boolean"
+          },
+          "type": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "db": {
+            "type": "boolean",
+            "description": "True when the verdict came from our database instead of a live\ncheck.\n"
+          },
+          "rechecked": {
+            "type": "boolean",
+            "description": "True when a failed batch entry was settled by a re-check."
+          },
+          "isBusiness": {
+            "type": "boolean"
+          },
+          "businessProfile": {
+            "type": "object",
+            "description": "Business profile fields, when the account has one."
+          }
+        }
+      },
+      "BulkCheckError": {
+        "type": "object",
+        "description": "Non-200 answer of `POST /bulk_check`. The field set is the same for the\n400 and for our 5xx — branch on the HTTP status, not on `error`.\n",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "Echo of `x-request-id`, or a generated id."
+          },
+          "processed": {
+            "type": "integer",
+            "example": 0
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many numbers the request carried."
+          },
+          "success": {
+            "type": "boolean",
+            "description": "Present (`false`) on the no-instances 503."
+          },
+          "cached": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NumberUnavailableResponse": {
+        "type": "object",
+        "description": "Every number the request named has opted out at\nhttps://whatsapp.checkleaked.cc/opt-out. Answered by the privacy layer\nbefore any lookup, so it is never charged. In a bulk request that still\nholds at least one other number, opted-out entries are dropped silently\nand the request proceeds.\n",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "No data is available for this number."
+          },
+          "status": {
+            "type": "integer",
+            "example": 404
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "NUMBER_UNAVAILABLE"
+            ]
+          },
+          "exists": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "cached": {
+            "type": "boolean",
+            "example": true
+          },
+          "success": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      },
+      "BulkCheckResponse": {
+        "type": "object",
+        "description": "Answer of the `/phone-numbers/bulk-check` family. Read `success` first:\nthese three routes report a refused request body inside HTTP 200 with\n`success: false` and no `data`.\n",
+        "required": [
+          "success"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "object",
+            "description": "Present only when `success` is true.",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/BulkCheckDbResult"
+                }
+              },
+              "summary": {
+                "type": "object",
+                "properties": {
+                  "total": {
+                    "type": "integer"
+                  },
+                  "valid": {
+                    "type": "integer"
+                  },
+                  "invalid": {
+                    "type": "integer"
+                  },
+                  "found": {
+                    "type": "integer"
+                  },
+                  "notFound": {
+                    "type": "integer"
+                  },
+                  "withErrors": {
+                    "type": "integer"
+                  },
+                  "withoutErrors": {
+                    "type": "integer"
+                  },
+                  "liveResolved": {
+                    "type": "integer",
+                    "description": "How many `found` rows were database misses resolved live\nduring the request.\n"
+                  }
+                }
+              }
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "Why the request was refused. Present instead of `data`."
+          }
+        }
+      },
+      "PaginatedResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "docs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WhatsAppEntry"
+                }
+              },
+              "totalDocs": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "page": {
+                "type": "integer"
+              },
+              "totalPages": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "hasNextPage": {
+                "type": "boolean"
+              },
+              "hasPrevPage": {
+                "type": "boolean"
+              },
+              "nextPage": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "prevPage": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "pagingCounter": {
+                "type": "integer"
+              },
+              "filter": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "WhatsAppId": {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string"
+          },
+          "user": {
+            "type": "string"
+          },
+          "_serialized": {
+            "type": "string"
+          }
+        }
+      },
+      "PictureEntry": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "md5Image": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "AboutEntry": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "about": {
+            "type": "string"
+          }
+        }
+      },
+      "TrueCallerData": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "carrier": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          }
+        }
+      },
+      "LeakedData": {
+        "type": "object",
+        "properties": {
+          "found": {
+            "type": "boolean"
+          },
+          "breaches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReverseImageSearchData": {
+        "type": "object",
+        "description": "Google Lens reverse image search results for the profile picture",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "visualMatchesCount": {
+            "type": "integer",
+            "description": "Number of visually similar images found"
+          },
+          "exactMatchesCount": {
+            "type": "integer",
+            "description": "Number of exact image matches found"
+          },
+          "visualMatches": {
+            "type": "array",
+            "description": "List of visually similar images found online",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "thumbnail": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "exactMatches": {
+            "type": "array",
+            "description": "List of exact image matches found online",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "AiReportData": {
+        "type": "object",
+        "description": "AI-generated OSINT intelligence report aggregating all available data sources",
+        "properties": {
+          "report": {
+            "type": "string",
+            "description": "The full AI-generated intelligence report in markdown format"
+          },
+          "model": {
+            "type": "string",
+            "description": "The AI model used for generation",
+            "example": "wormv4.3"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the report was generated"
+          },
+          "processingTime": {
+            "type": "integer",
+            "description": "Time in milliseconds to generate the report",
+            "example": 15000
+          },
+          "inputSummary": {
+            "type": "object",
+            "properties": {
+              "number": {
+                "type": "string",
+                "description": "The phone number analyzed"
+              },
+              "dataSourcesUsed": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "List of data sources included in the analysis",
+                "example": [
+                  "whatsapp",
+                  "telegram",
+                  "google",
+                  "leakedData",
+                  "faceAnalysis",
+                  "reverseImageSearch"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "LinkedInResult": {
+        "type": "object",
+        "description": "LinkedIn profiles whose phone matches the number (linkedin=true). On a\nhit: `success: true`, `profiles` (at most 3) and `count`. Otherwise\n`{ \"error\": \"<reason>\", \"success\": null }` — e.g. \"No LinkedIn profile\nfor this number\" or \"LinkedIn service temporarily unavailable\".\n",
+        "properties": {
+          "success": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "profiles": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/components/schemas/LinkedInProfile"
+            }
+          },
+          "count": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "BulkCheckDbResult": {
+        "type": "object",
+        "description": "One row of a `/phone-numbers/bulk-check*` answer.",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "isValid": {
+            "type": "boolean",
+            "description": "False when the number could not be parsed; `error` says why."
+          },
+          "exists": {
+            "type": "boolean"
+          },
+          "lastCheck": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "error": {
+            "type": "string",
+            "example": "Invalid phone number format"
+          },
+          "dbError": {
+            "type": "string",
+            "description": "Error recorded on the stored record itself."
+          },
+          "data": {
+            "$ref": "#/components/schemas/WhatsAppEntry"
+          },
+          "liveResolved": {
+            "type": "boolean",
+            "description": "True when this row was a database miss resolved live."
+          }
+        }
+      },
+      "LinkedInProfile": {
+        "type": "object",
+        "properties": {
+          "linkedinUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fullName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "firstName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "jobTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "company": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "industry": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "skills": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "details": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
+            "description": "Further source columns as the index stores them (snake_case), e.g.\nemails, phones, mobile, gender, job_start_date, company_website,\nfacebook_url, twitter_url, github_url, locality, region.\n"
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "ApiKey": []
+    }
+  ]
+}

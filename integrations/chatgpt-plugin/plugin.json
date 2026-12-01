@@ -1,0 +1,42 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "whatsapp-data",
+  "version": "1.0.0",
+  "description": "Check whether phone numbers are on WhatsApp, read their public WhatsApp profile and business profile, clean phone lists in bulk, search a database of WhatsApp profile and business records, and add carrier, Telegram, web and data-breach enrichment through the WhatsApp Data API.",
+  "author": {
+    "name": "CheckLeaked",
+    "email": "support@whatsapp.checkleaked.cc",
+    "url": "https://whatsapp.checkleaked.cc"
+  },
+  "homepage": "https://whatsapp.checkleaked.cc/docs",
+  "repository": "https://github.com/eduair94/whatsapp-mcp-server",
+  "license": "MIT",
+  "keywords": ["whatsapp", "phone-lookup", "phone-validation", "osint", "business-leads", "data-enrichment"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "WhatsApp Data API",
+        "shortDescription": "Check numbers on WhatsApp",
+        "longDescription": "Checks whether phone numbers are registered on WhatsApp and reads their public profile: display name, about text, profile picture and business profile (category, website, e-mail, address). Cleans contact and lead lists in bulk (up to 1,000 numbers per database call), searches a database of 100M+ WhatsApp profile and business records by country, category, e-mail, website or map radius, and adds carrier, Telegram, public web mentions and known data breaches for a number. Lookups are read-only and never message the number. The skill runs a Python script that calls whatsapp-proxy.checkleaked.cc with your prepaid WhatsApp Data API key (WHATSAPP_DATA_API_KEY, from whatsapp.checkleaked.cc/pricing); service status and pricing work without a key. It asks before large paid batches, masks breach passwords and declines lookups of private people without a legitimate reason. Independent service, not affiliated with WhatsApp LLC or Meta.",
+        "developerName": "CheckLeaked",
+        "category": "Productivity",
+        "capabilities": ["Check WhatsApp registration", "Read public WhatsApp profiles", "Bulk phone list checks", "WhatsApp Business lead search", "Carrier, Telegram and breach enrichment"],
+        "websiteURL": "https://whatsapp.checkleaked.cc",
+        "supportURL": "https://github.com/eduair94/whatsapp-mcp-server/issues",
+        "privacyPolicyURL": "https://whatsapp.checkleaked.cc/privacy",
+        "termsOfServiceURL": "https://whatsapp.checkleaked.cc/terms",
+        "defaultPrompt": [
+          "Is +1 202 555 0143 on WhatsApp?",
+          "Which numbers in contacts.txt have WhatsApp?",
+          "Find WhatsApp Business dentists in Madrid with a website."
+        ],
+        "brandColor": "#0F766E",
+        "brandColorDark": "#5EEAD4",
+        "composerIcon": "./assets/logo.png",
+        "composerIconDark": "./assets/logo.png",
+        "logo": "./assets/logo.png",
+        "logoDark": "./assets/logo.png"
+      }
+    }
+  }
+}
