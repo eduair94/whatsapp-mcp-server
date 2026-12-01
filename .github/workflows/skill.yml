@@ -1,0 +1,95 @@
+name: Agent Skill
+
+# Tests skills/whatsapp-data and publishes it as a zip on the fixed `skill`
+# release, so this download link never changes:
+# https://github.com/eduair94/whatsapp-mcp-server/releases/download/skill/whatsapp-data-skill.zip
+
+on:
+  push:
+    branches: [main]
+    paths: ['skills/**', '.claude-plugin/**', '.github/workflows/skill.yml']
+  pull_request:
+    paths: ['skills/**', '.claude-plugin/**', '.github/workflows/skill.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Frontmatter
+        run: |
+          python - <<'PY'
+          import re, sys
+          text = open('skills/whatsapp-data/SKILL.md', encoding='utf-8').read()
+          m = re.match(r'^---\n(.*?)\n---\n', text, re.S)
+          assert m, 'missing frontmatter'
+          fm = m.group(1)
+          name = re.search(r'^name: (.+)$', fm, re.M).group(1).strip()
+          desc = re.search(r'^description: (.+)$', fm, re.M).group(1).strip()
+          assert name == 'whatsapp-data', name
+          assert len(desc) <= 1024, len(desc)
+          assert len(text.splitlines()) < 500
+          print('ok', name, len(desc), 'chars')
+          PY
+      - name: Script compiles and answers --help
+        working-directory: skills/whatsapp-data
+        run: |
+          python -m py_compile scripts/whatsapp-data.py
+          python -I scripts/whatsapp-data.py --help > /dev/null
+          # status pricing account lookup cached check osint carrier telegram google leaks face picture bulk-live bulk-db details search browse stats nearby addresses call: every subcommand the script defines, space-separated.
+          for c in status pricing account lookup cached check osint carrier telegram google leaks face picture bulk-live bulk-db details search browse stats nearby addresses call; do
+            python -I scripts/whatsapp-data.py "$c" --help > /dev/null
+          done
+      - name: Free commands against the live API
+        working-directory: skills/whatsapp-data
+        run: |
+          # One line per keyless command, asserting on a field that must be there.
+          # Example: python -I scripts/whatsapp-data.py status | python -c "import json,sys; d=json.load(sys.stdin); assert d.get('ok'), d"
+          python -I scripts/whatsapp-data.py status | python -c "import json,sys; d=json.load(sys.stdin); assert d.get('status') == 'ok', d"
+          python -I scripts/whatsapp-data.py pricing --max-rows 0 | python -c "import json,sys; d=json.load(sys.stdin); assert any('/number/' in r['route'] for r in d['routes']), d"
+          # Bad input fails before any network call (exit 1).
+          set +e; python -I scripts/whatsapp-data.py lookup 123 > bad.json; code=$?; set -e
+          test "$code" = 1 && python -c "import json; assert 'Invalid phone number' in json.load(open('bad.json'))['error']"
+          # Redaction: passwords masked, ethnicity removed.
+          python -I -c "import importlib.util as u; s=u.spec_from_file_location('w','scripts/whatsapp-data.py'); m=u.module_from_spec(s); s.loader.exec_module(m); r=str(m.redact({'r':[{'password':'hunter22','people':[{'ethnicity':'x'}]}]})); assert 'hunter22' not in r and 'ethnicity' not in r, r"
+          # No key: a command that needs one must fail cleanly with exit 1 and a JSON error naming the env var.
+          # (Delete these two lines if every command is keyless; delete the free checks above if none is.)
+          set +e; python -I scripts/whatsapp-data.py lookup 12025550143 > out.json; code=$?; set -e
+          test "$code" = 1 && python -c "import json; assert 'WHATSAPP_DATA_API_KEY' in json.load(open('out.json'))['error']"
+
+  release:
+    name: Publish zip
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build whatsapp-data-skill.zip
+        run: |
+          cd skills
+          find whatsapp-data -name '__pycache__' -prune -exec rm -rf {} +
+          zip -r -X ../whatsapp-data-skill.zip whatsapp-data
+          cd .. && unzip -l whatsapp-data-skill.zip
+      - name: Upload to the `skill` release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view skill > /dev/null 2>&1; then
+            gh release create skill --title "Agent Skill (always current)" --latest=false \
+              --notes "WhatsApp Data API Agent Skill. Download whatsapp-data-skill.zip and upload it in Claude (Settings > Capabilities > Skills) or any client that accepts skill zips. Rebuilt on every change to skills/."
+          fi
+          gh release upload skill whatsapp-data-skill.zip --clobber

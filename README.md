@@ -9,10 +9,12 @@ enrichments (carrier, Telegram, Google results, data-breach check, AI face analy
 - **Hosted:** nothing to install. Point your MCP client at the URL below.
 - **Two ways to pay:** a prepaid API key, or no account at all with [x402](https://www.x402.org) pay-per-call in USDC on Base.
 - **Read-only:** no messages are sent and nothing is written. Looking up a number does not notify its owner.
+- **Agent Skill:** [`skills/whatsapp-data`](skills/whatsapp-data) gives Claude, ChatGPT / Codex, Gemini CLI, Cursor and
+  Copilot the same lookups through a dependency-free Python script. See [Agent Skill](#agent-skill-claude-chatgpt--codex-gemini-cli-cursor).
 - **Official MCP Registry:** listed as [`com.checkleaked/whatsapp-data`](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.checkleaked/whatsapp-data).
 
-This repository holds the documentation, client configuration examples and the registry manifest
-([`server.json`](server.json)). The server itself runs as a hosted service; its source code is not published here.
+This repository holds the documentation, client configuration examples, the registry manifest
+([`server.json`](server.json)) and the Agent Skill. The server itself runs as a hosted service; its source code is not published here.
 
 ## Contents
 
@@ -20,6 +22,7 @@ This repository holds the documentation, client configuration examples and the r
 - [Authentication](#authentication)
 - [Tools](#tools)
 - [Client setup](#client-setup)
+- [Agent Skill](#agent-skill-claude-chatgpt--codex-gemini-cli-cursor)
 - [Paying per call with x402](#paying-per-call-with-x402)
 - [Try it with curl](#try-it-with-curl)
 - [Example prompts](#example-prompts)
@@ -217,6 +220,40 @@ Restart Claude Desktop after saving.
 Any client that supports Streamable HTTP (or SSE) with a custom header works: use the endpoint URL and send
 `x-rapidapi-key: YOUR_API_KEY`. A client that cannot send headers connects in x402 mode, where only the free tools
 answer without payment.
+
+## Agent Skill (Claude, ChatGPT / Codex, Gemini CLI, Cursor)
+
+[`skills/whatsapp-data`](skills/whatsapp-data) is an [Agent Skill](https://agentskills.io): a `SKILL.md` that tells the
+assistant when and how to check numbers, plus `scripts/whatsapp-data.py` (Python 3.8+, standard library only). It calls
+the REST API directly. Use it instead of the MCP server when your client runs skills but not MCP, or next to it when you
+want the assistant to follow a set workflow (database check before live check, breach passwords masked, confirmation
+before many paid calls, no lookups of private people without a reason).
+
+| Client | Install |
+| --- | --- |
+| Claude Code | `/plugin install whatsapp-data --marketplace eduair94/whatsapp-mcp-server` (or `/plugin marketplace add eduair94/whatsapp-mcp-server`, then `/plugin install whatsapp-data@whatsapp-data`) |
+| Claude.ai / Claude Desktop | Download [whatsapp-data-skill.zip](https://github.com/eduair94/whatsapp-mcp-server/releases/download/skill/whatsapp-data-skill.zip), then Settings > Capabilities > Skills > Upload. Allow `whatsapp-proxy.checkleaked.cc` in the code-execution network settings |
+| Codex, Gemini CLI, Cursor, Copilot, OpenCode and other skill-aware agents | `npx skills add eduair94/whatsapp-mcp-server` |
+| ChatGPT | Upload the same zip where your workspace offers Skills. Its sandbox must reach `whatsapp-proxy.checkleaked.cc`; if it cannot, add the MCP server (`https://whatsapp-mcp.checkleaked.com/mcp`) as a connector instead |
+| Claude API (Skills API) | Upload the zip with `POST /v1/skills` and attach it to the code-execution container |
+
+Then set your key where the agent runs (`status` and `pricing` work without it):
+
+```bash
+export WHATSAPP_DATA_API_KEY=YOUR_API_KEY   # https://whatsapp.checkleaked.cc/pricing
+```
+
+The script also works on its own, in CI or cron:
+
+```bash
+python3 skills/whatsapp-data/scripts/whatsapp-data.py status                          # free
+python3 skills/whatsapp-data/scripts/whatsapp-data.py lookup +12025550143 --carrier    # key
+python3 skills/whatsapp-data/scripts/whatsapp-data.py bulk-db --file numbers.txt --out result.json
+python3 skills/whatsapp-data/scripts/whatsapp-data.py --help
+```
+
+Output is JSON. Breach passwords and hashes are masked and AI ethnicity estimates are removed unless you pass
+`--reveal`. Exit code 2 means the API refused the call, 1 a usage or network error.
 
 ## Paying per call with x402
 
