@@ -7,6 +7,7 @@ business profile), run bulk checks, search a database of WhatsApp business and p
 enrichments (carrier, Telegram, Google results, data-breach check, AI face analysis).
 
 - **Hosted:** nothing to install. Point your MCP client at the URL below.
+- **Or on your machine:** `npx -y whatsapp-data-sdk mcp`, or `uvx whatsapp-data-sdk mcp`. See [Local server](#local-server-npx-or-uvx).
 - **Two ways to pay:** a prepaid API key, or no account at all with [x402](https://www.x402.org) pay-per-call in USDC on Base.
 - **Read-only:** no messages are sent and nothing is written. Looking up a number does not notify its owner.
 - **Agent Skill:** [`skills/whatsapp-data`](skills/whatsapp-data) gives Claude, ChatGPT / Codex, Gemini CLI, Cursor and
@@ -22,6 +23,7 @@ This repository holds the documentation, client configuration examples, the regi
 - [Authentication](#authentication)
 - [Tools](#tools)
 - [Client setup](#client-setup)
+- [Local server](#local-server-npx-or-uvx)
 - [Agent Skill](#agent-skill-claude-chatgpt--codex-gemini-cli-cursor)
 - [Paying per call with x402](#paying-per-call-with-x402)
 - [Try it with curl](#try-it-with-curl)
@@ -55,7 +57,7 @@ packs from [whatsapp.checkleaked.cc/pricing](https://whatsapp.checkleaked.cc/pri
 quota under the same rules as the REST API: only completed lookups count, and errors (invalid input, rate limits,
 timeouts, server errors) never do. See the [API docs](https://whatsapp.checkleaked.cc/docs) for quotas and rate limits.
 
-With a key you get the 18 data tools and never see x402.
+With a key you get the 18 data tools and `whatsapp_usage`, and never see x402.
 
 ### Option 2: x402 pay-per-call (no account, for agents)
 
@@ -127,6 +129,7 @@ The live list is always available from the free `whatsapp_pricing` tool or [`/pr
 | --- | --- | --- |
 | `whatsapp_system_status` | Service health: availability, working instances and error rates | Free |
 | `whatsapp_pricing` | The live x402 price list and how payment works (keyless connections only) | Free |
+| `whatsapp_usage` | Balance of your key, its end date, how long it lasts at your pace, and what you asked per day (connections with a key only) | Free |
 
 Phone numbers go in international format with the country code, for example `+1 202 555 0143` or `12025550143`.
 
@@ -146,8 +149,7 @@ Add `--scope user` to make it available in every project. Check it with `claude 
 
 ### Claude Desktop
 
-Claude Desktop's JSON config starts local servers, so bridge the remote endpoint with
-[`mcp-remote`](https://www.npmjs.com/package/mcp-remote) (needs Node.js). Edit `claude_desktop_config.json`
+Claude Desktop's JSON config starts local servers, so use the [local command](#local-server-npx-or-uvx) (needs Node.js). Edit `claude_desktop_config.json`
 (macOS: `~/Library/Application Support/Claude/`, Windows: `%APPDATA%\Claude\`):
 
 ```json
@@ -155,13 +157,7 @@ Claude Desktop's JSON config starts local servers, so bridge the remote endpoint
   "mcpServers": {
     "whatsapp-data": {
       "command": "npx",
-      "args": [
-        "-y",
-        "mcp-remote",
-        "https://whatsapp-mcp.checkleaked.com/mcp",
-        "--header",
-        "x-rapidapi-key:${WHATSAPP_API_KEY}"
-      ],
+      "args": ["-y", "whatsapp-data-sdk", "mcp"],
       "env": {
         "WHATSAPP_API_KEY": "YOUR_API_KEY"
       }
@@ -170,7 +166,8 @@ Claude Desktop's JSON config starts local servers, so bridge the remote endpoint
 }
 ```
 
-Restart Claude Desktop after saving.
+Restart Claude Desktop after saving. On Windows, if it cannot start `npx`, use `"command": "cmd"` with
+`"args": ["/c", "npx", "-y", "whatsapp-data-sdk", "mcp"]`.
 
 ### Cursor
 
@@ -214,6 +211,23 @@ Restart Claude Desktop after saving.
   }
 }
 ```
+
+### Local server (npx or uvx)
+
+For apps that start a command instead of opening an address. Both read your key from `WHATSAPP_API_KEY` and pass every
+message on to the hosted server, so new tools appear without an update.
+
+```bash
+npx -y whatsapp-data-sdk mcp      # Node.js 18 or later
+uvx whatsapp-data-sdk mcp         # Python 3.8 or later
+```
+
+```bash
+claude mcp add whatsapp-data -e WHATSAPP_API_KEY=YOUR_API_KEY -- npx -y whatsapp-data-sdk mcp
+```
+
+The same packages print the balance and usage of your key, free: `npx -y whatsapp-data-sdk usage`. They are also the API
+clients for [TypeScript](https://www.npmjs.com/package/whatsapp-data-sdk) and [Python](https://pypi.org/project/whatsapp-data-sdk/).
 
 ### Other clients
 

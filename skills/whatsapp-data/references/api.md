@@ -14,6 +14,7 @@ spaces, dashes and `+`. 7 to 15 digits.
 | --- | --- | --- |
 | `status` | `GET /status` | Free. `{status, errorCount, totalSessions}` |
 | `pricing` | `GET /x402/pricing` | Free. Per-route USD price and surcharges (x402 pay-per-call; key holders pay with credits instead) |
+| `usage` | `GET /usage?days=30` | Free. Balance, end date, forecast, and requests per day and endpoint. It answers for an ended key too |
 | `account` | `GET /api-key-stats` | Role, `requestRemaining`, `expiresAt`. The API echoes the key; the script drops it |
 | `lookup N` | `GET /number/:n` | Live profile. Flags below. 404 + `exists:false` = not on WhatsApp |
 | `lookup N --no-picture` | `GET /number/no_picture/:n` | Same without the picture fetch |

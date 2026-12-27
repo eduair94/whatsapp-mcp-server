@@ -23,6 +23,7 @@ Numbers go with the country code, in any format: `+55 11 98765-4321`,
 | The user wants | Tool | Key? |
 | --- | --- | --- |
 | Is the service up? What does each call cost? | `whatsapp_system_status`, `whatsapp_pricing` | no |
+| How much is left on their key, and what it asked | `whatsapp_usage` (free) | yes |
 | "Is this number on WhatsApp?" + name, about, picture, business info | `whatsapp_number_lookup` | yes |
 | Only whether it is registered (fast) | `whatsapp_number_simple_check` | yes |
 | Clean a list: which numbers have WhatsApp | `whatsapp_bulk_check_db` (≤1,000, cheapest), then `whatsapp_bulk_check_live` (≤50, live) for numbers the database does not know | yes |

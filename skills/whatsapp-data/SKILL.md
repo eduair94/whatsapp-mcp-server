@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs Python 3.8+ (standard library only) and outbound HTTPS to whatsapp-proxy.checkleaked.cc. Lookups need the WHATSAPP_DATA_API_KEY environment variable.
 metadata:
   author: whatsapp.checkleaked.cc
-  version: "1.0.0"
+  version: "1.1.0"
   homepage: https://whatsapp.checkleaked.cc/docs
   docs: https://whatsapp-proxy.checkleaked.cc/docs
 ---
@@ -30,7 +30,7 @@ Numbers go with the country code, in any format: `+55 11 98765-4321`,
 | The user wants | Command | Key? |
 | --- | --- | --- |
 | Is the service up? What does each call cost? | `status`, `pricing` | no |
-| Remaining quota and expiry of their key | `account` | yes |
+| Balance and end date of their key, and what it asked per day (free) | `usage` (`--days 7`) | yes |
 | "Is this number on WhatsApp?" + name, about, picture, business info | `lookup NUMBER` (`--no-picture` is faster) | yes |
 | Same, without a live query (stored record, cheaper) | `cached NUMBER` | yes |
 | Clean a list: which numbers have WhatsApp | `bulk-db N1 N2 ...` (≤1,000, cheapest) or `bulk-live ...` (≤50, live, ban status, `--business`) | yes |

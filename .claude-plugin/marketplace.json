@@ -9,7 +9,7 @@
       "name": "whatsapp-data",
       "source": "./",
       "description": "Agent Skill: WhatsApp number checks, public profiles, bulk list cleaning, business search and phone OSINT through the WhatsApp Data API.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "category": "productivity",
       "homepage": "https://whatsapp.checkleaked.cc/docs"
     }

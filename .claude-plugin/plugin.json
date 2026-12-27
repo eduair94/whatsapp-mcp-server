@@ -1,6 +1,6 @@
 {
   "name": "whatsapp-data",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "WhatsApp Data API as an Agent Skill: check whether numbers are on WhatsApp, read public profiles and business profiles, clean phone lists in bulk, search a 100M+ record database of WhatsApp profiles and businesses, and add carrier, Telegram, web and data-breach enrichment.",
   "author": { "name": "CheckLeaked", "url": "https://whatsapp.checkleaked.cc" },
   "homepage": "https://whatsapp.checkleaked.cc/docs",

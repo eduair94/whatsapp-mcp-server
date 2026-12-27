@@ -227,6 +227,10 @@ def cmd_pricing(a):
     return request("GET", "/x402/pricing", auth=False)
 
 
+def cmd_usage(a):
+    return request("GET", "/usage", {"days": a.days})
+
+
 def cmd_account(a):
     data = request("GET", "/api-key-stats")
     if isinstance(data, dict):
@@ -428,6 +432,8 @@ def build_parser():
 
     add("status", cmd_status, "Service health (free, no key)")
     add("pricing", cmd_pricing, "Price list of every paid route (free, no key)")
+    sp = add("usage", cmd_usage, "Balance of your key and what it asked per day (free)")
+    sp.add_argument("--days", type=int, default=30, help="days of usage, 1 to 90 (default 30)")
     add("account", cmd_account, "Key plan, remaining quota and expiry")
 
     sp = number(add("lookup", cmd_lookup, "Full live lookup: on WhatsApp?, name, about, picture, business profile"))
