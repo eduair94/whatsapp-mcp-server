@@ -5,7 +5,8 @@ Ships inside the whatsapp-data Agent Skill. Standard library only
 (Python 3.8+), so it runs in Claude, ChatGPT/Codex, Gemini CLI, Cursor or any
 sandbox that can reach https://whatsapp-proxy.checkleaked.cc.
 
-The API key is read from the WHATSAPP_DATA_API_KEY environment variable.
+The API key is read from the WHATSAPP_DATA_API_KEY environment variable, or
+from ~/.config/whatsapp-data/credentials.json when that is not set.
 `status` and `pricing` work without it. Output is JSON on stdout. Password
 and hash fields in breach results are masked, and AI ethnicity estimates are
 removed, unless --reveal is passed. Exit codes: 0 ok, 1 usage or network
@@ -23,11 +24,15 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSION = "1.0.0"
+VERSION = "1.2.0"
 API_URL = os.environ.get("WHATSAPP_DATA_API_URL", "https://whatsapp-proxy.checkleaked.cc").rstrip("/")
 USER_AGENT = "whatsapp-data-skill/" + VERSION
 KEY_ENV = "WHATSAPP_DATA_API_KEY"
 KEY_PAGE = "https://whatsapp.checkleaked.cc/pricing"
+CREDENTIALS = os.environ.get("WHATSAPP_DATA_CREDENTIALS") or os.path.join(
+    os.path.expanduser("~"), ".config", "whatsapp-data", "credentials.json")
+# Opens an order the user pays in the browser. Not every package of this skill ships it.
+BUY_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "buy.py")
 AUTH_HEADER = "x-rapidapi-key"
 FREE_COMMANDS = "status, pricing"
 
@@ -46,12 +51,30 @@ class ApiError(Exception):
         self.body = body
 
 
+def saved_key():
+    """The key kept in the credentials file, or "" when there is none."""
+    try:
+        with open(CREDENTIALS, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return ""
+    key = data.get("apiKey") if isinstance(data, dict) else None
+    return key.strip() if isinstance(key, str) else ""
+
+
+def buy_hint():
+    if not os.path.exists(BUY_SCRIPT):
+        return ""
+    return " To buy requests for the user, who only pays: %s plans." % os.path.basename(BUY_SCRIPT)
+
+
 def api_key(required):
-    key = (os.environ.get(KEY_ENV) or "").strip()
+    key = (os.environ.get(KEY_ENV) or "").strip() or saved_key()
     if required and not key:
         raise ApiError(
             "This command needs an API key. Set the %s environment variable to your WhatsApp Data API key "
-            "(buy one at %s; it arrives by email). Free commands: %s." % (KEY_ENV, KEY_PAGE, FREE_COMMANDS)
+            "(buy one at %s; it arrives by email). Free commands: %s.%s"
+            % (KEY_ENV, KEY_PAGE, FREE_COMMANDS, buy_hint())
         )
     return key
 
@@ -112,12 +135,13 @@ def request(method, path, query=None, body=None, auth=True, timeout=120, answer_
     if status == 402:
         raise ApiError(
             "This route is paid. Set %s (keys: %s). Without a key the API only accepts x402 "
-            "pay-per-call in USDC, which this script does not sign." % (KEY_ENV, KEY_PAGE),
+            "pay-per-call in USDC, which this script does not sign.%s" % (KEY_ENV, KEY_PAGE, buy_hint()),
             status, payload)
     if status >= 400:
         msg = error_message(payload) or "HTTP %d" % status
         if status == 401 and auth:
-            msg = "The key in %s was refused. %s" % (KEY_ENV, msg)
+            source = KEY_ENV if (os.environ.get(KEY_ENV) or "").strip() else CREDENTIALS
+            msg = "The key in %s was refused. %s" % (source, msg)
         elif status == 429:
             retry = headers.get("Retry-After") if headers else None
             msg += " (rate limited%s: slow down, do not loop)" % ((", retry after %ss" % retry) if retry else "")

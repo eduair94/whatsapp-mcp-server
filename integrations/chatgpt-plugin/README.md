@@ -2,7 +2,7 @@
 
 `plugin.json` (Agent Plugins 1.0.0 manifest with the `com.openai` listing) and
 `assets/` for the ChatGPT Directory. CI builds the upload package from these
-files plus `skills/whatsapp-data/` and publishes it as
+files plus `skills/whatsapp-data/` (minus the buying part, `without_buying.py`) and publishes it as
 [whatsapp-data-chatgpt-plugin.zip](https://github.com/eduair94/whatsapp-mcp-server/releases/download/skill/whatsapp-data-chatgpt-plugin.zip)
 on the `skill` release.
 

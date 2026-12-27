@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs Python 3.8+ (standard library only) and outbound HTTPS to whatsapp-proxy.checkleaked.cc. Lookups need the WHATSAPP_DATA_API_KEY environment variable.
 metadata:
   author: whatsapp.checkleaked.cc
-  version: "1.1.0"
+  version: "1.2.0"
   homepage: https://whatsapp.checkleaked.cc/docs
   docs: https://whatsapp-proxy.checkleaked.cc/docs
 ---
@@ -57,6 +57,27 @@ Then tell the user to buy a prepaid credit pack at
 in the environment. A RapidAPI key works only on RapidAPI's own host, not here.
 Never ask the user to paste the key into the chat if the environment can be
 configured instead, never print it, and never write it into files you create.
+
+<!-- buy:start -->
+**You can buy for the user, who only pays.** When there is no key, or its
+requests ran out, offer it instead of stopping:
+
+1. `python3 scripts/buy.py plans` (free): packs and prices. Tell the user how
+   many requests the task needs, the smallest pack that covers it, its price
+   and that it is a one-time payment. Order only after they say yes.
+2. `python3 scripts/buy.py order 10000 --email THEIR_EMAIL` (`--pay-with crypto`
+   if they prefer; `--top-up` adds to the key in use). Ask for their email,
+   never guess it: the key is sent there too. If `amount` is not the price they
+   agreed to, ask again. Give them `payUrl` and the amount. They pay on that
+   page; never ask for card, PayPal or wallet details and never pay for them.
+3. `python3 scripts/buy.py wait`: exit 3 means not paid yet, run it again. Once
+   paid, the key is saved in a private file of the user's computer, where
+   `whatsapp-data.py` finds it. Go on with the task.
+
+Never order twice for the same task: `wait` finds the order already open.
+Needs outbound HTTPS to `whatsapp-sub.checkleaked.com`. Refunds, a lost key or
+a payment `under_review`: support@whatsapp.checkleaked.cc.
+<!-- buy:end -->
 
 Every completed lookup uses credits; errors (invalid number, rate limit,
 timeouts) do not. Prefer `bulk-db` over many single calls, and `cached` over

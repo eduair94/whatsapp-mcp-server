@@ -257,6 +257,10 @@ Then set your key where the agent runs (`status` and `pricing` work without it):
 export WHATSAPP_DATA_API_KEY=YOUR_API_KEY   # https://whatsapp.checkleaked.cc/pricing
 ```
 
+No key yet? The assistant can buy one for you: it shows the packs and prices (`scripts/buy.py plans`), opens the order you
+agreed to and gives you the payment page (PayPal, card or crypto). You only pay; the key is saved in a private file on your
+computer (`~/.config/whatsapp-data/credentials.json`) and the task goes on. One-time payment, nothing renews by itself.
+
 The script also works on its own, in CI or cron:
 
 ```bash

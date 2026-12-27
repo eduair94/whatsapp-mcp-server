@@ -7,9 +7,9 @@ name: Agent Skill
 on:
   push:
     branches: [main]
-    paths: ['skills/**', '.claude-plugin/**', 'integrations/chatgpt-plugin/**', '.github/workflows/skill.yml']
+    paths: ['skills/**', '.claude-plugin/**', 'integrations/chatgpt-plugin/**', 'tests/skill/**', '.github/workflows/skill.yml']
   pull_request:
-    paths: ['skills/**', '.claude-plugin/**', 'integrations/chatgpt-plugin/**', '.github/workflows/skill.yml']
+    paths: ['skills/**', '.claude-plugin/**', 'integrations/chatgpt-plugin/**', 'tests/skill/**', '.github/workflows/skill.yml']
   workflow_dispatch:
 
 permissions:
@@ -46,12 +46,17 @@ jobs:
       - name: Script compiles and answers --help
         working-directory: skills/whatsapp-data
         run: |
-          python -m py_compile scripts/whatsapp-data.py
+          python -m py_compile scripts/whatsapp-data.py scripts/buy.py
           python -I scripts/whatsapp-data.py --help > /dev/null
           # status pricing account lookup cached check osint carrier telegram google leaks face picture bulk-live bulk-db details search browse stats nearby addresses call: every subcommand the script defines, space-separated.
           for c in status pricing account lookup cached check osint carrier telegram google leaks face picture bulk-live bulk-db details search browse stats nearby addresses call; do
             python -I scripts/whatsapp-data.py "$c" --help > /dev/null
           done
+          for c in plans order wait; do
+            python -I scripts/buy.py "$c" --help > /dev/null
+          done
+      - name: Buying (against a local stand-in, nothing is ordered)
+        run: python -m unittest discover -s tests/skill -v
       - name: Free commands against the live API
         working-directory: skills/whatsapp-data
         run: |
@@ -59,6 +64,7 @@ jobs:
           # Example: python -I scripts/whatsapp-data.py status | python -c "import json,sys; d=json.load(sys.stdin); assert d.get('ok'), d"
           python -I scripts/whatsapp-data.py status | python -c "import json,sys; d=json.load(sys.stdin); assert d.get('status') == 'ok', d"
           python -I scripts/whatsapp-data.py pricing --max-rows 0 | python -c "import json,sys; d=json.load(sys.stdin); assert any('/number/' in r['route'] for r in d['routes']), d"
+          python -I scripts/buy.py plans | python -c "import json,sys; d=json.load(sys.stdin); assert all(p['requests'] and p['paypalUsd'] for p in d['packs']) and d['packs'], d"
           # Bad input fails before any network call (exit 1).
           set +e; python -I scripts/whatsapp-data.py lookup 123 > bad.json; code=$?; set -e
           test "$code" = 1 && python -c "import json; assert 'Invalid phone number' in json.load(open('bad.json'))['error']"
@@ -90,6 +96,8 @@ jobs:
           cp integrations/chatgpt-plugin/plugin.json build/
           cp -r integrations/chatgpt-plugin/assets build/
           cp -r skills/whatsapp-data build/skills/
+          # The directory listing describes a skill that sells nothing: leave the buying part out.
+          python3 integrations/chatgpt-plugin/without_buying.py build/skills/whatsapp-data
           find build -name '__pycache__' -prune -exec rm -rf {} +
           (cd build && zip -r -X ../whatsapp-data-chatgpt-plugin.zip .)
           unzip -l whatsapp-data-chatgpt-plugin.zip
