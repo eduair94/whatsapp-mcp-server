@@ -5,10 +5,12 @@ The part is scripts/buy.py plus whatever stands between a "buy:start" and a
 """
 import os
 import re
+import shutil
 import sys
 
 skill = sys.argv[1]
 os.remove(os.path.join(skill, "scripts", "buy.py"))
+shutil.rmtree(os.path.join(skill, "scripts", "__pycache__"), ignore_errors=True)
 for name in ("SKILL.md", os.path.join("scripts", "whatsapp-data.py")):
     path = os.path.join(skill, name)
     with open(path, encoding="utf-8") as fh:

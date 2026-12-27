@@ -13,6 +13,8 @@ network error, 2 the checkout refused, 3 not paid yet.
 """
 import argparse
 import contextlib
+import errno
+import hashlib
 import http.client
 import json
 import os
@@ -21,6 +23,12 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None
+    import msvcrt
 
 VERSION = "1.2.0"
 CHECKOUT_URL = os.environ.get("WHATSAPP_DATA_CHECKOUT_URL", "https://whatsapp-sub.checkleaked.com").rstrip("/")
@@ -32,8 +40,8 @@ POLL_SECONDS = 10
 KEEP_ORDERS = 10
 # An order's token works for 3 days; after that the key is only in the email.
 TOKEN_SECONDS = 3 * 24 * 3600
-# Longer than any command holds the lock (two calls to the checkout).
-LOCK_SECONDS = 120
+# How long to wait for another run; one holds the lock for two calls to the checkout at most.
+LOCK_SECONDS = 90
 
 
 class BuyError(Exception):
@@ -80,33 +88,35 @@ def save(data):
         raise
 
 
+def try_lock(fd):
+    """True when this process now holds the file; the system lets go of it when the process ends."""
+    try:
+        if fcntl:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        else:
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        return True
+    except OSError as e:
+        if e.errno in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+            return False
+        raise
+
+
 @contextlib.contextmanager
 def locked():
     """One writer at a time: every load + save happens in here."""
     os.makedirs(os.path.dirname(CREDENTIALS) or ".", mode=0o700, exist_ok=True)
-    path = CREDENTIALS + ".lock"
-    deadline = time.time() + LOCK_SECONDS + 10
-    while True:
-        try:
-            os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
-            break
-        except (FileExistsError, PermissionError) as e:  # Windows: PermissionError while it is being deleted
-            try:
-                if time.time() - os.path.getmtime(path) > LOCK_SECONDS:  # its owner died
-                    os.unlink(path)
-                    continue
-            except OSError:
-                pass
-            if time.time() > deadline:
-                raise BuyError("Another buy.py is using %s (%s)." % (CREDENTIALS, e))
-            time.sleep(0.2)
+    fd = os.open(CREDENTIALS + ".lock", os.O_CREAT | os.O_RDWR, 0o600)
     try:
+        deadline = time.time() + LOCK_SECONDS
+        while not try_lock(fd):
+            if time.time() > deadline:
+                raise BuyError("Another buy.py is still working on this computer. Try again in a minute.")
+            time.sleep(0.2)
         yield
     finally:
-        try:
-            os.unlink(path)
-        except OSError:
-            pass
+        os.close(fd)
 
 
 def checkout(path, body=None):
@@ -190,12 +200,18 @@ def cmd_order(a):
             body["apiKey"] = current_key(stored)
             if not body["apiKey"]:
                 raise BuyError("--top-up adds requests to a key you already have, and there is none here. Order without it.")
+            wanted["topUpOf"] = hashlib.sha256(body["apiKey"].encode("utf-8")).hexdigest()
 
         # Asking twice must not make the user pay twice.
         for known in ([] if a.new else reversed(open_orders(stored))):
             if any(known.get(k) != v for k, v in wanted.items()):
                 continue
-            answer = order_status(known)
+            try:
+                answer = order_status(known)
+            except BuyError as e:
+                if e.extra.get("status") != 404:
+                    raise
+                answer = {"status": "closed"}  # its token no longer works
             if answer.get("status") == "closed":
                 set_state(stored, known["orderId"], "closed")
                 continue
@@ -218,6 +234,12 @@ def cmd_order(a):
     return show_order(order, reused=False)
 
 
+def keep_other(stored, key):
+    others = stored.setdefault("otherKeys", [])
+    if key not in others:
+        others.append(key)
+
+
 def keep_key(order, key):
     """Save a delivered key. No key is ever dropped: one that is not in use goes to otherKeys."""
     with locked():
@@ -229,26 +251,28 @@ def keep_key(order, key):
             # The requests are on the key that was topped up, wherever the user keeps it.
             pass
         elif in_use and stored.get("apiKeyOrderedAt", 0) > order["createdAt"]:
-            stored.setdefault("otherKeys", []).append(key)
+            keep_other(stored, key)
             note = "A key bought later is in use; this one is kept under otherKeys in that file."
         else:
             if in_use:
-                stored.setdefault("otherKeys", []).append(in_use)
+                keep_other(stored, in_use)
                 note = "It replaces the key saved before, which is kept under otherKeys in that file."
             stored["apiKey"] = key
             stored["apiKeyOrderedAt"] = order["createdAt"]
         save(stored)
-    return note
+    return note, [o["orderId"] for o in open_orders(stored)]
 
 
 def delivered(order, answer):
-    note = keep_key(order, answer["apiKey"])
+    note, still_open = keep_key(order, answer["apiKey"])
     out = {
         "status": "paid",
         "orderId": order["orderId"],
         "keyRequestLimit": answer.get("requests"),
         "keyExpiresAt": answer.get("expiresAt"),
     }
+    if still_open:
+        out["otherOpenOrders"] = still_open
     in_env = (os.environ.get(KEY_ENV) or "").strip()
     if order.get("topUp"):
         out["next"] = "The requests were added to the key in use. Go on with the task."
@@ -278,32 +302,38 @@ def cmd_wait(a):
     seen = {}
     while True:
         for order in list(watched):
+            order_id = order["orderId"]
             try:
                 answer = order_status(order)
             except BuyError as e:
                 status = e.extra.get("status", 503)
+                if status == 404 and order.get("state") == "delivered":
+                    return {"status": "paid", "orderId": order_id, "keySavedIn": CREDENTIALS,
+                            "next": "This order was already paid and its key saved. Go on with the task."}
                 if status == 404:  # its token expired
-                    seen[order["orderId"]] = {"status": "unknown", "note": str(e)}
                     watched.remove(order)
-                    continue
-                # The checkout or the network failing is not an answer about the payment.
-                if status < 500 and status != 429:
+                elif status < 500 and status != 429:
                     raise
-                seen[order["orderId"]] = {"status": "awaiting_payment", "note": str(e)}
+                # Not an answer about the payment: the user may well have paid.
+                seen[order_id] = {"status": "unknown", "note": str(e)}
                 continue
             if answer.get("status") == "paid":
                 return delivered(order, answer)
-            seen[order["orderId"]] = {k: answer[k] for k in ("status", "note", "payUrl") if answer.get(k)}
+            seen[order_id] = {k: answer[k] for k in ("status", "note", "payUrl") if answer.get(k)}
             if answer.get("status") == "closed":
                 watched.remove(order)
                 with locked():
                     stored = load()
-                    set_state(stored, order["orderId"], "closed")
+                    set_state(stored, order_id, "closed")
                     save(stored)
-        waiting = any(s["status"] == "awaiting_payment" for s in seen.values())
-        if not waiting or time.time() + POLL_SECONDS > deadline:
+        waiting = any(seen[o["orderId"]]["status"] in ("awaiting_payment", "unknown") for o in watched)
+        pause = max(POLL_SECONDS, 5 * len(watched))  # the checkout takes 12 questions a minute
+        if not waiting or time.time() + pause > deadline:
             break
-        time.sleep(POLL_SECONDS)
+        time.sleep(pause)
+    if all(s["status"] == "unknown" for s in seen.values()):
+        raise BuyError("Could not find out whether the user paid: this does not mean they did not. %s"
+                       % next(iter(seen.values()))["note"], 1, {"orders": list(seen)})
     if len(seen) == 1:
         order_id, last = next(iter(seen.items()))
         raise BuyError("Not paid: %s" % last["status"], 3, dict(last, orderId=order_id))

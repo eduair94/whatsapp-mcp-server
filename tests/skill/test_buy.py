@@ -205,7 +205,46 @@ class Buying(unittest.TestCase):
         self.assertEqual([code for code, _ in out], [0, 0])
         self.assertEqual(self.saved()["apiKey"], KEY)
         self.assertEqual({o["orderId"] for o in self.saved()["orders"]}, {"ORDER1", "ORDER2", "ORDER3"})
-        self.assertFalse(os.path.exists(self.file + ".lock"))
+
+    def test_a_killed_run_blocks_nobody(self):
+        Server.slow_order = 5
+        args = [sys.executable, "-I", os.path.join(SCRIPTS, "buy.py"), "order", "10000", "--email", "a@example.com"]
+        run = subprocess.Popen(args, env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        while not any(path == "/api/agent/orders" for path, _ in Server.seen):
+            time.sleep(0.1)
+        run.kill()
+        run.wait()
+        Server.slow_order = 0
+        started = time.time()
+        self.assertEqual(self.order()[0], 0)
+        self.assertLess(time.time() - started, 15)
+
+    def test_a_top_up_of_another_key_is_another_order(self):
+        def top_up(key):
+            return self.run_script("buy.py", "order", "50000", "--top-up", WHATSAPP_DATA_API_KEY=key)[1]["orderId"]
+        self.assertEqual([top_up("one"), top_up("two"), top_up("one")], ["ORDER1", "ORDER2", "ORDER1"])
+
+    def test_a_check_that_failed_is_not_an_unpaid_order(self):
+        self.order()
+        Server.by_order = {"ORDER1": (503, {"success": False, "error": "Temporarily unavailable."})}
+        code, out = self.wait()
+        self.assertEqual(code, 1)
+        self.assertIn("does not mean they did not", out["error"])
+        gone = (404, {"success": False, "error": "No order matches."})
+        Server.by_order = {"ORDER1": PAID}
+        self.wait()
+        Server.by_order = {"ORDER1": gone}
+        self.assertEqual((self.wait()[0], self.wait()[1]["status"]), (0, "paid"))
+        self.order()
+        Server.by_order = {"ORDER2": gone}
+        self.assertEqual(self.order()[1]["orderId"], "ORDER3")
+
+    def test_the_other_open_orders_are_named(self):
+        self.order()
+        self.order(requests="20000")
+        Server.by_order = {"ORDER1": PAID, "ORDER2": PAID}
+        self.assertEqual(self.wait()[1]["otherOpenOrders"], ["ORDER2"])
+        self.assertNotIn("otherOpenOrders", self.wait()[1])
 
     def test_a_file_that_is_not_ours_is_left_alone(self):
         os.makedirs(os.path.dirname(self.file))

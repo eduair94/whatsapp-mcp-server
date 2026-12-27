@@ -57,11 +57,16 @@ class ApiError(Exception):
 
 def saved_key():
     """The key kept in the credentials file, or "" when there is none."""
-    try:
-        with open(CREDENTIALS, encoding="utf-8") as fh:
-            data = json.load(fh)
-    except (OSError, ValueError):
-        return ""
+    data = None
+    for attempt in range(5):
+        try:
+            with open(CREDENTIALS, encoding="utf-8") as fh:
+                data = json.load(fh)
+            break
+        except PermissionError:  # Windows, for the instant in which the file is replaced
+            time.sleep(0.05)
+        except (OSError, ValueError):
+            break
     key = data.get("apiKey") if isinstance(data, dict) else None
     return key.strip() if isinstance(key, str) else ""
 
