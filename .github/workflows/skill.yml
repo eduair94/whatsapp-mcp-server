@@ -57,6 +57,12 @@ jobs:
           done
       - name: Buying (against a local stand-in, nothing is ordered)
         run: python -m unittest discover -s tests/skill -v
+      - name: The ChatGPT build without buying still works
+        run: |
+          cp -r skills/whatsapp-data chatgpt-copy
+          python integrations/chatgpt-plugin/without_buying.py chatgpt-copy
+          python -I chatgpt-copy/scripts/whatsapp-data.py --help > /dev/null
+          rm -rf chatgpt-copy
       - name: Free commands against the live API
         working-directory: skills/whatsapp-data
         run: |

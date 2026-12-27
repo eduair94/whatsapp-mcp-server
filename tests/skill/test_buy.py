@@ -5,8 +5,9 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 SCRIPTS = os.path.join(os.path.dirname(__file__), "..", "..", "skills", "whatsapp-data", "scripts")
 KEY = "wa_test_key"
@@ -15,7 +16,10 @@ TOKEN = "reveal-token"
 
 class Server(BaseHTTPRequestHandler):
     seen = []
-    statuses = []
+    statuses = []  # answers in order; or, once empty, by order id:
+    by_order = {}
+    slow_order = 0
+    opened = 0
 
     def log_message(self, *args):
         pass
@@ -37,16 +41,24 @@ class Server(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         Server.seen.append((self.path, body))
         if self.path.endswith("/status"):
-            return self.answer(*Server.statuses.pop(0))
+            answer = Server.statuses.pop(0) if Server.statuses else Server.by_order.get(body["orderId"])
+            return self.answer(*(answer or status("awaiting_payment")))
         if body["requests"] == 7:
             return self.answer(400, {"success": False, "error": "Not sold", "code": "BAD_AMOUNT"})
+        Server.opened += 1
+        name = "ORDER%d" % Server.opened
+        time.sleep(Server.slow_order)
         self.answer(200, {"success": True, "data": {
-            "orderId": "ORDER%d" % len(Server.seen), "token": TOKEN, "status": "awaiting_payment",
+            "orderId": name, "token": TOKEN, "status": "awaiting_payment",
             "payUrl": "https://pay.example/1", "amount": 29, "currency": "USD", "requests": body["requests"],
             "validDays": 60, "payWith": body["payWith"], "topUp": "apiKey" in body}})
 
 
-PAID = (200, {"success": True, "data": {"status": "paid", "apiKey": KEY, "requests": 10000, "expiresAt": "2027-02-25"}})
+def paid(key=KEY):
+    return (200, {"success": True, "data": {"status": "paid", "apiKey": key, "requests": 10000, "expiresAt": "2027-02-25"}})
+
+
+PAID = paid()
 
 
 def status(name):
@@ -55,11 +67,11 @@ def status(name):
 
 class Buying(unittest.TestCase):
     def setUp(self):
-        self.server = HTTPServer(("127.0.0.1", 0), Server)
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Server)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.dir = tempfile.TemporaryDirectory()
         self.file = os.path.join(self.dir.name, "private", "credentials.json")
-        Server.seen, Server.statuses = [], []
+        Server.seen, Server.statuses, Server.by_order, Server.slow_order, Server.opened = [], [], {}, 0, 0
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("WHATSAPP_DATA_")}
         url = "http://127.0.0.1:%d" % self.server.server_port
         self.env.update(WHATSAPP_DATA_CHECKOUT_URL=url, WHATSAPP_DATA_API_URL=url, WHATSAPP_DATA_CREDENTIALS=self.file)
@@ -80,8 +92,11 @@ class Buying(unittest.TestCase):
         with open(self.file, encoding="utf-8") as fh:
             return json.load(fh)
 
-    def order(self):
-        return self.run_script("buy.py", "order", "10000", "--email", "a@example.com")
+    def order(self, *args, requests="10000"):
+        return self.run_script("buy.py", "order", requests, "--email", "a@example.com", *args)
+
+    def wait(self, *args, **env):
+        return self.run_script("buy.py", "wait", "--seconds", "0", *args, **env)
 
     def test_pay_then_go_on_with_the_task(self):
         code, out = self.order()
@@ -120,12 +135,84 @@ class Buying(unittest.TestCase):
 
     def test_a_closed_order_keeps_the_key_already_saved(self):
         self.order()
-        Server.statuses = [PAID, status("closed")]
-        self.run_script("buy.py", "wait", "--seconds", "0")
+        Server.by_order = {"ORDER1": PAID, "ORDER2": status("closed")}
+        self.wait()
         self.order()
-        self.assertEqual(self.run_script("buy.py", "wait", "--seconds", "0")[0], 3)
+        self.assertEqual(self.wait()[0], 3)
         self.assertEqual(self.saved()["apiKey"], KEY)
         self.assertEqual(len(self.saved()["orders"]), 2)
+
+    def test_ordering_twice_gives_back_the_open_order(self):
+        first = self.order()[1]
+        second = self.order()[1]
+        self.assertEqual((second["orderId"], second["payUrl"], Server.opened), (first["orderId"], first["payUrl"], 1))
+        Server.by_order = {"ORDER1": PAID}
+        code, out = self.order()
+        self.assertEqual((code, out["status"], Server.opened), (2, "paid", 1))
+        self.assertEqual(self.order("--new")[1]["orderId"], "ORDER2")
+        Server.by_order = {"ORDER1": status("closed"), "ORDER2": status("closed")}
+        self.assertEqual(self.order()[1]["orderId"], "ORDER3")
+
+    def test_wait_finds_the_payment_on_any_open_order(self):
+        self.order()
+        self.order(requests="20000")
+        Server.by_order = {"ORDER1": PAID}
+        code, out = self.wait()
+        self.assertEqual((code, out["orderId"]), (0, "ORDER1"))
+        self.assertEqual(self.wait("--order", "ORDER1")[0], 0)
+
+    def test_waiting_again_after_delivery_answers_the_same(self):
+        self.order()
+        Server.by_order = {"ORDER1": PAID}
+        self.assertEqual(self.wait(), self.wait())
+        self.assertNotIn("otherKeys", self.saved())
+
+    def test_no_key_is_dropped(self):
+        os.makedirs(os.path.dirname(self.file))
+        with open(self.file, "w", encoding="utf-8") as fh:
+            json.dump({"apiKey": "older"}, fh)
+        self.order()
+        time.sleep(1.1)  # orders are dated to the second
+        self.order(requests="20000")
+        Server.by_order = {"ORDER2": paid("second")}
+        self.assertIn("replaces", self.wait()[1]["note"])
+        Server.by_order = {"ORDER1": paid("first")}
+        self.assertIn("bought later is in use", self.wait()[1]["note"])
+        self.assertEqual((self.saved()["apiKey"], self.saved()["otherKeys"]), ("second", ["older", "first"]))
+
+    def test_a_top_up_of_the_environment_key_leaves_the_saved_one(self):
+        self.order()
+        Server.by_order = {"ORDER1": PAID, "ORDER2": paid("mine")}
+        self.wait()
+        self.run_script("buy.py", "order", "50000", "--top-up", WHATSAPP_DATA_API_KEY="mine")
+        self.assertEqual(self.wait(WHATSAPP_DATA_API_KEY="mine")[1]["status"], "paid")
+        self.assertEqual(self.saved()["apiKey"], KEY)
+        with open(self.file, encoding="utf-8") as fh:
+            self.assertNotIn("mine", fh.read())
+
+    def test_runs_at_the_same_time_lose_nothing(self):
+        self.order()
+        Server.by_order = {"ORDER1": PAID}
+        Server.slow_order = 2
+        out = []
+        runs = [threading.Thread(target=lambda n=n: out.append(self.order(requests=n))) for n in ("20000", "50000")]
+        for run in runs:
+            run.start()
+        time.sleep(1)
+        self.wait("--order", "ORDER1")
+        for run in runs:
+            run.join()
+        self.assertEqual([code for code, _ in out], [0, 0])
+        self.assertEqual(self.saved()["apiKey"], KEY)
+        self.assertEqual({o["orderId"] for o in self.saved()["orders"]}, {"ORDER1", "ORDER2", "ORDER3"})
+        self.assertFalse(os.path.exists(self.file + ".lock"))
+
+    def test_a_file_that_is_not_ours_is_left_alone(self):
+        os.makedirs(os.path.dirname(self.file))
+        with open(self.file, "w", encoding="utf-8") as fh:
+            fh.write('["x"]')
+        self.assertEqual(self.order()[0], 1)
+        self.assertEqual((self.saved(), Server.opened), (["x"], 0))
 
     def test_the_messages_name_the_way_out(self):
         code, out = self.run_script("whatsapp-data.py", "lookup", "12025550143")

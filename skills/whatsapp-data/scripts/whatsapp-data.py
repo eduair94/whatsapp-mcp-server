@@ -31,8 +31,10 @@ KEY_ENV = "WHATSAPP_DATA_API_KEY"
 KEY_PAGE = "https://whatsapp.checkleaked.cc/pricing"
 CREDENTIALS = os.environ.get("WHATSAPP_DATA_CREDENTIALS") or os.path.join(
     os.path.expanduser("~"), ".config", "whatsapp-data", "credentials.json")
-# Opens an order the user pays in the browser. Not every package of this skill ships it.
-BUY_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "buy.py")
+KEY_HINT = ""
+# buy:start
+KEY_HINT = " To buy requests for the user, who only pays: buy.py plans."
+# buy:end
 AUTH_HEADER = "x-rapidapi-key"
 FREE_COMMANDS = "status, pricing"
 
@@ -40,6 +42,8 @@ FREE_COMMANDS = "status, pricing"
 SECRET_FIELDS = re.compile(r"^(password|pass|passwd|hash|salt|secret|token|api_?key|apikey)$", re.I)
 # Special-category inferences removed by default (AI guesses, never facts).
 SENSITIVE_FIELDS = re.compile(r"^(ethnicity|faceEthnicity|race)$", re.I)
+# Refusals that a purchase solves: no requests left, or the key ended.
+USED_UP = re.compile(r"quota|expired|used all|no requests left|(request|usage) limit (reached|exceeded)", re.I)
 # 404 bodies that are real answers, not failures.
 ANSWER_404_CODES = {"NUMBER_NOT_FOUND", "NOT_IN_DATABASE"}
 
@@ -62,19 +66,13 @@ def saved_key():
     return key.strip() if isinstance(key, str) else ""
 
 
-def buy_hint():
-    if not os.path.exists(BUY_SCRIPT):
-        return ""
-    return " To buy requests for the user, who only pays: %s plans." % os.path.basename(BUY_SCRIPT)
-
-
 def api_key(required):
     key = (os.environ.get(KEY_ENV) or "").strip() or saved_key()
     if required and not key:
         raise ApiError(
             "This command needs an API key. Set the %s environment variable to your WhatsApp Data API key "
             "(buy one at %s; it arrives by email). Free commands: %s.%s"
-            % (KEY_ENV, KEY_PAGE, FREE_COMMANDS, buy_hint())
+            % (KEY_ENV, KEY_PAGE, FREE_COMMANDS, KEY_HINT)
         )
     return key
 
@@ -135,16 +133,18 @@ def request(method, path, query=None, body=None, auth=True, timeout=120, answer_
     if status == 402:
         raise ApiError(
             "This route is paid. Set %s (keys: %s). Without a key the API only accepts x402 "
-            "pay-per-call in USDC, which this script does not sign.%s" % (KEY_ENV, KEY_PAGE, buy_hint()),
+            "pay-per-call in USDC, which this script does not sign.%s" % (KEY_ENV, KEY_PAGE, KEY_HINT),
             status, payload)
     if status >= 400:
         msg = error_message(payload) or "HTTP %d" % status
         if status == 401 and auth:
             source = KEY_ENV if (os.environ.get(KEY_ENV) or "").strip() else CREDENTIALS
             msg = "The key in %s was refused. %s" % (source, msg)
-        elif status == 429:
+        elif status == 429 and not USED_UP.search(msg):
             retry = headers.get("Retry-After") if headers else None
             msg += " (rate limited%s: slow down, do not loop)" % ((", retry after %ss" % retry) if retry else "")
+        if auth and status in (401, 403, 429) and USED_UP.search(msg):
+            msg += KEY_HINT
         raise ApiError(msg, status, payload)
     if isinstance(payload, dict):
         err = payload.get("error")

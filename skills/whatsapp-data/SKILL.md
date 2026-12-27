@@ -74,7 +74,8 @@ requests ran out, offer it instead of stopping:
    paid, the key is saved in a private file of the user's computer, where
    `whatsapp-data.py` finds it. Go on with the task.
 
-Never order twice for the same task: `wait` finds the order already open.
+Never order twice for the same task: `order` gives back the one already open,
+and `wait` looks at every open one.
 Needs outbound HTTPS to `whatsapp-sub.checkleaked.com`. Refunds, a lost key or
 a payment `under_review`: support@whatsapp.checkleaked.cc.
 <!-- buy:end -->
