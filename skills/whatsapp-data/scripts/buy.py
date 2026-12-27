@@ -19,7 +19,6 @@ import http.client
 import json
 import os
 import sys
-import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -65,10 +64,14 @@ def load():
 
 
 def save(data):
-    """Replace the file in one step, readable by this user only (mkstemp is 0600)."""
-    folder = os.path.dirname(CREDENTIALS) or "."
-    os.makedirs(folder, mode=0o700, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=folder, prefix=".credentials-")
+    """Replace the file in one step, readable by this user only. Call it inside locked()."""
+    tmp = CREDENTIALS + ".tmp"
+    try:
+        os.unlink(tmp)  # left by a run that was killed
+    except FileNotFoundError:
+        pass
+    # Not tempfile.mkstemp: on Windows it retries a refused folder for ever.
+    fd = os.open(tmp, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             json.dump(data, fh, indent=2)
