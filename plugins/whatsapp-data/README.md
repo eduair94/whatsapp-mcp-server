@@ -44,6 +44,9 @@ number's owner.
   requests.
 - Phone numbers you look up are sent to the WhatsApp Data API
   (whatsapp.checkleaked.cc), which queries WhatsApp and its own database.
+- Some tools also send the number, or its profile picture, to other services:
+  search engines, Telegram, carrier and breach-index services, and AI models
+  for the picture analysis and the report.
 - The service stores looked-up WhatsApp profile records in its database and
   keeps per-key usage counts. See the
   [Privacy Policy](https://whatsapp.checkleaked.cc/privacy).
