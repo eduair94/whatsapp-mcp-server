@@ -36,6 +36,7 @@ This repository holds the documentation, client configuration examples, the regi
 | Transport | URL |
 | --- | --- |
 | Streamable HTTP (stateless, recommended) | `https://whatsapp-mcp.checkleaked.com/mcp` |
+| Streamable HTTP with sign-in (Claude, ChatGPT and programs on your computer) | `https://whatsapp-mcp.checkleaked.com/connect` |
 | SSE (legacy clients) | `https://whatsapp-mcp.checkleaked.com/sse` |
 
 Plain HTTP helpers on the same host:
@@ -59,7 +60,16 @@ timeouts, server errors) never do. See the [API docs](https://whatsapp.checkleak
 
 With a key you get the 18 data tools and `whatsapp_usage`, and never see x402.
 
-### Option 2: x402 pay-per-call (no account, for agents)
+### Option 2: Sign in with your email (for apps that cannot send a header)
+
+Use `https://whatsapp-mcp.checkleaked.com/connect`. The app opens a sign-in page (OAuth 2.1 with PKCE). Type the email of
+your purchase, then the 6-digit code that we send you.
+You can also paste a key that you already have.
+
+The app never sees your API key. Calls draw from that key's quota, under the rules of option 1. The sign-in accepts Claude, ChatGPT and
+programs on your own computer.
+
+### Option 3: x402 pay-per-call (no account, for agents)
 
 Connect **without** a key. Listing tools is free, and so are `whatsapp_system_status` and `whatsapp_pricing`. Every
 other tool call is paid in USDC on Base (`eip155:8453`) with the x402 v2 MCP transport:
@@ -134,6 +144,23 @@ The live list is always available from the free `whatsapp_pricing` tool or [`/pr
 Phone numbers go in international format with the country code, for example `+1 202 555 0143` or `12025550143`.
 
 ## Client setup
+
+### Claude.ai, Claude Desktop and ChatGPT (sign in, no key)
+
+Add a connector with this address, then sign in with the email of your purchase:
+
+```text
+https://whatsapp-mcp.checkleaked.com/connect
+```
+
+- Claude: open Connectors, select Add, then Add custom connector. On a Team or Enterprise plan, an owner adds it first in
+  Organization settings > Connectors. See the
+  [Claude guide](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp).
+- ChatGPT on the web: open Plugins, select the plus button, then Add custom MCP server. OpenAI lists this for Business,
+  Enterprise and Edu plans. See the
+  [ChatGPT guide](https://help.openai.com/en/articles/12584461-developer-mode-apps-and-full-mcp-connectors-in-chatgpt-beta).
+
+### Clients that send a key
 
 Replace `YOUR_API_KEY` with your key from [whatsapp.checkleaked.cc/pricing](https://whatsapp.checkleaked.cc/pricing).
 Keep keys out of files you commit.
