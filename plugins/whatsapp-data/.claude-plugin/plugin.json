@@ -1,8 +1,8 @@
 {
   "name": "whatsapp-data",
   "displayName": "WhatsApp Data",
-  "version": "1.0.0",
-  "description": "Check whether phone numbers are on WhatsApp, read their public WhatsApp profile and business profile, clean phone lists in bulk, search a 100M+ record database of WhatsApp profiles and businesses (by country, category or map radius), and add carrier, Telegram, web and data-breach enrichment through the WhatsApp Data API connector. Service status and pricing are free; lookups need a WhatsApp Data API key.",
+  "version": "1.1.0",
+  "description": "Check whether phone numbers are on WhatsApp, read their public WhatsApp profile and business profile, clean phone lists in bulk, search a 100M+ record database of WhatsApp profiles and businesses (by country, category or map radius), and add carrier, Telegram, web and data-breach enrichment through the WhatsApp Data API connector. Sign in with your email; no API key to copy. Lookups use prepaid requests.",
   "author": {
     "name": "CheckLeaked",
     "url": "https://whatsapp.checkleaked.cc"
@@ -23,22 +23,10 @@
   "supportUrl": "https://github.com/eduair94/whatsapp-mcp-server/issues",
   "privacyPolicyUrl": "https://whatsapp.checkleaked.cc/privacy",
   "termsOfServiceUrl": "https://whatsapp.checkleaked.cc/terms",
-  "userConfig": {
-    "api_key": {
-      "type": "string",
-      "title": "WhatsApp Data API key",
-      "description": "Optional. Your prepaid key from https://whatsapp.checkleaked.cc/pricing (it arrives by e-mail). Without it only the free tools work (service status and pricing).",
-      "sensitive": true,
-      "required": false
-    }
-  },
   "mcpServers": {
     "whatsapp-data": {
       "type": "http",
-      "url": "https://whatsapp-mcp.checkleaked.com/mcp",
-      "headers": {
-        "Authorization": "Bearer ${user_config.api_key}"
-      }
+      "url": "https://whatsapp-mcp.checkleaked.com/connect"
     }
   }
 }

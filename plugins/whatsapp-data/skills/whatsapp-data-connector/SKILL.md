@@ -1,29 +1,31 @@
 ---
 name: whatsapp-data-connector
-description: Check whether phone numbers are registered on WhatsApp and read their public WhatsApp profile (display name, about text, profile picture, business profile), clean phone lists in bulk, search a 100M+ record database of WhatsApp profiles and businesses (by country, category, e-mail, website or map radius), and add phone OSINT (carrier, Telegram, web mentions, known data breaches) with the WhatsApp Data connector tools (whatsapp_*). Use when the user asks "is this number on WhatsApp?", wants to verify or clean a contact or lead list, checks who is behind a number that contacted them, or wants WhatsApp Business leads near a place or in a sector. Service status and pricing are free.
+description: Check whether phone numbers are registered on WhatsApp and read their public WhatsApp profile (display name, about text, profile picture, business profile), clean phone lists in bulk, search a 100M+ record database of WhatsApp profiles and businesses (by country, category, e-mail, website or map radius), and add phone OSINT (carrier, Telegram, web mentions, known data breaches) with the WhatsApp Data connector tools (whatsapp_*). Use when the user asks "is this number on WhatsApp?", wants to verify or clean a contact or lead list, checks who is behind a number that contacted them, or wants WhatsApp Business leads near a place or in a sector. The user signs in with an email.
 license: MIT
 metadata:
   author: whatsapp.checkleaked.cc
-  version: "1.0.0"
+  version: "1.1.0"
   homepage: https://whatsapp.checkleaked.cc/docs
 ---
 
 # WhatsApp Data API
 
 This plugin connects the WhatsApp Data MCP server
-(`https://whatsapp-mcp.checkleaked.com/mcp`). Every lookup is a `whatsapp_*`
-tool call. Free tools work without an API key; the rest use the key the user
-entered when enabling the plugin. Lookups never message or notify the number.
+(`https://whatsapp-mcp.checkleaked.com/connect`). Every lookup is a
+`whatsapp_*` tool call on the account the user signed in with. Lookups never
+message or notify the number.
 
 Numbers go with the country code, in any format: `+55 11 98765-4321`,
 `5511987654321`.
 
 ## 1. Pick the tool
 
-| The user wants | Tool | Key? |
+| The user wants | Tool | Uses requests? |
 | --- | --- | --- |
-| Is the service up? What does each call cost? | `whatsapp_system_status`, `whatsapp_pricing` | no |
-| How much is left on their key, and what it asked | `whatsapp_usage` (free) | yes |
+| Is the service up? | `whatsapp_system_status` | no |
+| Which packs exist and what they cost | `whatsapp_plans` (works before the sign-in) | no |
+| Buy a pack they chose, then check the payment | `whatsapp_buy_requests`, `whatsapp_purchase_status` | no |
+| How many requests are left, and what they were used for | `whatsapp_usage` | no |
 | "Is this number on WhatsApp?" + name, about, picture, business info | `whatsapp_number_lookup` | yes |
 | Only whether it is registered (fast) | `whatsapp_number_simple_check` | yes |
 | Clean a list: which numbers have WhatsApp | `whatsapp_bulk_check_db` (≤1,000, cheapest), then `whatsapp_bulk_check_live` (≤50, live) for numbers the database does not know | yes |
@@ -43,13 +45,15 @@ Numbers go with the country code, in any format: `+55 11 98765-4321`,
 `includeReverseImageSearch`, `includeFullAiReport`) each cost extra. Add only
 what the question needs.
 
-## 2. When a tool says the key is missing or rejected
+## 2. Sign-in and requests
 
-A paid tool called without a key answers with an x402 payment request; with a
-wrong key it answers "Invalid API key". In both cases tell the user to buy a
-prepaid pack at https://whatsapp.checkleaked.cc/pricing (the key comes by
-e-mail) and to enter it in the plugin settings. A RapidAPI key does not work
-here. Never ask the user to paste the key into the chat.
+- A tool that needs the sign-in makes the app show its "Connect" button. Tell
+  the user to sign in with their email and the 6-digit code they receive.
+- When a tool says the user has no requests, tell them. Do not start a
+  purchase on your own. If they want more, call `whatsapp_plans`, agree on the
+  pack and its price, and only then call `whatsapp_buy_requests`. It returns a
+  link to our payment page, where the user pays.
+- Never ask for a card, a password, a sign-in code or an API key in the chat.
 
 ## 3. Cost and pacing
 

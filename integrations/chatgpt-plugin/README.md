@@ -8,13 +8,21 @@ on the `skill` release.
 
 ## Why skills only, without the MCP server
 
-The ChatGPT Directory accepts MCP servers with no authentication or with
-OAuth. It refuses API-key and custom-header authentication and rejects
-non-empty `headers` in the MCP config. The hosted server
-(`https://whatsapp-mcp.checkleaked.com/mcp`) authenticates with an
-`x-rapidapi-key` header, or with x402 payments that ChatGPT cannot sign, so it
-cannot be listed until the server supports OAuth. A skills-only plugin needs
-no domain verification, test cases or demo video.
+The server has an address with OAuth sign-in
+(`https://whatsapp-mcp.checkleaked.com/connect`), and anyone can add it to
+ChatGPT on the web as a custom MCP server. It is not in this package, because
+the directory rules
+(<https://developers.openai.com/apps-sdk/app-submission-guidelines>, read on
+2027-01-02) do not admit it as it is:
+
+- Rule 5.1: a listed plugin may not sell digital products, tokens or credits,
+  show plans, or link to a checkout. The server sells prepaid requests.
+- Rule 1.4: the reviewer needs a login and a password with no extra step. The
+  server signs people in with a code sent by email.
+
+Rule 3.5b also refuses plugins that are mainly "unofficial connectors to
+third-party services". This service is independent of WhatsApp, so the rule can
+stop this skills-only package too. Say so to the reviewer if they ask.
 
 ## Submit
 

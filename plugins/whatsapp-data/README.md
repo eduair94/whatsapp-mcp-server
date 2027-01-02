@@ -1,7 +1,7 @@
 # WhatsApp Data plugin
 
 Connects Claude to the hosted WhatsApp Data MCP server
-(`https://whatsapp-mcp.checkleaked.com/mcp`) and adds a skill that tells
+(`https://whatsapp-mcp.checkleaked.com/connect`) and adds a skill that tells
 Claude which tool to use, how to keep costs down and how to handle personal
 data.
 
@@ -21,15 +21,27 @@ number's owner.
 
 ## What it needs
 
-- `whatsapp_system_status` and `whatsapp_pricing` work without a key.
-- Every other tool needs a prepaid WhatsApp Data API key from
-  <https://whatsapp.checkleaked.cc/pricing>. Enter it as `api_key` when you
-  enable the plugin; it is stored as a sensitive value and sent only to the
-  MCP server in the `Authorization` header. Only completed lookups use
-  credits.
+- **A sign-in.** The first lookup opens a sign-in page (OAuth 2.1 with PKCE).
+  Type your email, then the 6-digit code that we send you. Claude never sees
+  your API key, and there is no key to copy.
+- **Prepaid requests.** Each completed lookup uses requests of the account you
+  signed in with. Ask "how many requests do I have left?" to see the balance.
+- No requests yet? Claude shows the packs with `whatsapp_plans`. If you choose
+  one, `whatsapp_buy_requests` gives you a link to our payment page. Only you
+  can pay, on that page. The plugin never moves money and never sees a card.
+
+## Examples
+
+- "Is +55 11 98765-4321 on WhatsApp? Is it a business account?"
+- "Here are 200 phone numbers from my customer list. Which ones are not on
+  WhatsApp?"
+- "Find WhatsApp Business accounts of dentists within 5 km of the centre of
+  Montevideo."
 
 ## Data handling
 
+- The sign-in stores your email address and links it to your account and its
+  requests.
 - Phone numbers you look up are sent to the WhatsApp Data API
   (whatsapp.checkleaked.cc), which queries WhatsApp and its own database.
 - The service stores looked-up WhatsApp profile records in its database and
